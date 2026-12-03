@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Do'stim</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffc233">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Do'stim">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +66,7 @@ dialog p{font-size:13px;color:var(--mute);margin:8px 0}
 <div id="cam"><video id="vid" playsinline muted></video><div id="camside"><label><input type="checkbox" id="auto"> Kayfiyatimni o'zi kuzatsin (har 45 soniyada)</label></div></div>
 <div id="wx"></div>
 <div id="rob" role="img" aria-label="3D robot. Erkalash yoki urish uchun unga teging"><div id="rbub"></div></div>
-<div id="rtool"><button type="button" id="mPet" aria-pressed="true">🤗 Erkalash</button><button type="button" id="mHit" aria-pressed="false">👊 Urish</button><button type="button" data-a="dance">💃 Raqs</button><button type="button" data-a="wave">👋 Salom</button><button type="button" data-a="jump">🤸 Sakra</button></div>
+<div id="rtool"><button type="button" id="mPet" aria-pressed="true">🤗 Erkalash</button><button type="button" id="mHit" aria-pressed="false">👊 Urish</button><button type="button" data-a="dance">💃 Raqs</button><button type="button" data-a="wave">👋 Salom</button><button type="button" data-a="jump">🤸 Sakra</button><button type="button" data-a="spin">🌀 Aylan</button><button type="button" data-a="bow">🙇 Ta'zim</button></div>
 <nav id="chips" aria-label="Tezkor amallar"></nav>
 <main id="log" aria-live="polite"></main>
 <form id="f">
@@ -97,7 +104,7 @@ Kameradan rasm kelsa: nimani ko'rayotganingni va foydalanuvchining kayfiyatini m
 Yo'l so'ralsa: aniq, qisqa qadamlar ber va xarita ilovasidan foydalanishni eslat.
 Mashq kuzatuvida: to'g'ri/noto'g'ri holatni ayt va takrorlarni sana.
 Topishmoq, viktorina, ertak, til mashqi so'ralsa o'yin sifatida olib bor: bitta savol ber, javobni kut.
-Ekranda sening 3D robot tanang bor: foydalanuvchi uni erkalashi yoki hazillashib urishi mumkin. Hozirgi holating: ${R.mood>.3?'xursand':R.mood<-.3?'xafa':'tinch'}. Hozirgi vaqt: ${new Date().toLocaleString('uz-UZ')}. ${wxText?'Ob-havo: '+wxText+'.':''} ${pos?`Foydalanuvchi joylashuvi: ${pos.latitude.toFixed(3)}, ${pos.longitude.toFixed(3)}.`:''}`;
+Ekranda sening 3D robot tanang bor: foydalanuvchi uni erkalashi yoki hazillashib urishi mumkin. Hozirgi holating: ${R.mood>.3?'xursand':R.mood<-.3?'xafa':'tinch'}. Robot tanang harakat qila oladi. Foydalanuvchi buyruq bersa (raqs, salom, sakra, aylan, ta'zim), xursandlik bilan rozilik bildir va javob oxiriga mos teg qo'y: [[raqs]], [[salom]], [[sakra]], [[aylan]], [[tazim]]. Teglarni boshqa maqsadda ishlatma. Hozirgi vaqt: ${new Date().toLocaleString('uz-UZ')}. ${wxText?'Ob-havo: '+wxText+'.':''} ${pos?`Foydalanuvchi joylashuvi: ${pos.latitude.toFixed(3)}, ${pos.longitude.toFixed(3)}.`:''}`;
 
 function add(txt,cls){const d=document.createElement('div');d.className='m '+cls;d.textContent=txt;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
 function say(txt){
@@ -126,10 +133,14 @@ async function api(messages){
     url=cfg.proxy||'https://api.anthropic.com/v1/messages';
     if(!cfg.proxy){h['x-api-key']=cfg.key;h['anthropic-version']='2023-06-01';h['anthropic-dangerous-direct-browser-access']='true'}
   }
-  const r=await fetch(url,{method:'POST',headers:h,body:JSON.stringify(body)});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),40000);
+  let r;
+  try{r=await fetch(url,{method:'POST',headers:h,body:JSON.stringify(body),signal:ac.signal})}
+  catch(e){throw new Error(e.name==='AbortError'?"Javob 40 soniyada kelmadi. Internetni yoki modelni tekshirib, qayta urinib ko'ring.":"Internetga ulanib bo'lmadi: "+e.message)}
+  finally{clearTimeout(tm)}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error?.message||('Xato '+r.status));
-  if(gem)return (j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('')||"Javob kelmadi, qayta urinib ko'ring.";
+  if(gem){const t=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');if(t)return t;throw new Error("Bo'sh javob keldi"+(j.promptFeedback?.blockReason?' ('+j.promptFeedback.blockReason+')':j.candidates?.[0]?.finishReason?' ('+j.candidates[0].finishReason+')':'')+". Qayta urinib ko'ring.")}
   return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
 }
 
@@ -144,6 +155,8 @@ function frame(){
 async function send(text,withImg,quiet){
   if(busy)return;busy=true;
   if(!quiet)add(text,'u');
+  const cmd=(!withImg&&!quiet)?R.cmd(text):null;
+  if(cmd&&R.run)R.run(cmd);
   const img=withImg?frame():null;
   if(withImg&&!img){add("Kamera yoqilmagan. Avval 📷 tugmasini bosing.",'s');busy=false;return}
   hist.push({role:'user',content:img?text+' [rasm yuborildi]':text});
@@ -151,7 +164,10 @@ async function send(text,withImg,quiet){
   if(img)msgs[msgs.length-1].content=[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text}];
   const wait=add('…','b');
   try{
-    const a=await api(msgs);
+    let a=await api(msgs);
+    const tg=[...a.matchAll(/\[\[(\w+)\]\]/g)].map(m=>m[1]);
+    a=a.replace(/\s*\[\[\w+\]\]/g,'').trim();
+    if(!cmd&&tg[0]&&R.run)R.run({raqs:'dance',salom:'wave',sakra:'jump',aylan:'spin',tazim:'bow'}[tg[0]]);
     wait.textContent=a;hist.push({role:'assistant',content:a});LS.set('hist',hist.slice(-40));say(a);R.talk&&R.talk(Math.min(6000,a.length*60));
   }catch(e){wait.className='m s';wait.textContent=e.message;hist.pop()}
   busy=false;
@@ -245,6 +261,15 @@ weather(true);
 
 /* 3D robot */
 const R={mood:0,a:null,t0:0,dur:1,mode:'pet',talkUntil:0};
+R.cmd=t=>{
+  t=t.toLowerCase().replace(/[’ʻ`‘]/g,"'");
+  if(/raqs|ussul|dance|танц/.test(t))return 'dance';
+  if(/qo'?l\s*silkit|salom\s*ber|salomlash|salom\s*de\b|wave|помаш/.test(t))return 'wave';
+  if(/sakra|irg'?it|jump|прыг/.test(t))return 'jump';
+  if(/aylan|spin|крут/.test(t))return 'spin';
+  if(/ta'?zim|bosh\s*egib|egilib|bow\b|покло/.test(t))return 'bow';
+  return null;
+};
 const LINES={pet:["Hihi, qitiqlading! 🥰","Mmm, yoqdi!","Yana, yana!","Dvigatelim purr-purr qilyapti!"],hit:["Au! Bu tekin emas!","Metall ham og'riydi!","Hoy, men robotman, yostiq emas!","Boshim jiringlab ketdi!"],angry:["Yetar! Jahlim chiqdi! 😤","Saqlanib tur, zanglamay turib!"],sad:["Meni urding... 🥺","Erkalasang, kechiraman."],happy:["Sen eng zo'r do'stsan! 💛","Seni hech kimga bermayman!"]};
 function initRobot(){
   const el=$('rob');
@@ -290,15 +315,17 @@ function initRobot(){
   function frame(ms){
     const now=ms/1000,dt=Math.min(.05,now-last);last=now;
     R.mood+=(0-R.mood)*dt*.04;
-    let px=0,py=Math.sin(now*2)*.04*RM,ry=Math.sin(now*.7)*.2*RM,hz=Math.sin(now*1.3)*.05*RM,hy=Math.sin(now*.9)*.25*RM,lL=.15,lR=.15,sq=R.mood>.5?.55:1;
+    let px=0,py=Math.sin(now*2)*.04*RM,ry=Math.sin(now*.7)*.2*RM,hz=Math.sin(now*1.3)*.05*RM,hy=Math.sin(now*.9)*.25*RM,lL=.15,lR=.15,hx=0,sq=R.mood>.5?.55:1;
     const k=R.a?(performance.now()/1000-R.t0)/R.dur:2,A=k<1?R.a:null;
     if(A==='dance'){ry=Math.sin(now*8)*.7;py=Math.abs(Math.sin(now*8))*.3;lL=1.4+Math.sin(now*8)*.6;lR=1.4-Math.sin(now*8)*.6;hz=Math.sin(now*8)*.2}
     else if(A==='wave'){lR=2.4+Math.sin(now*12)*.35;hz=.12}
     else if(A==='jump'){py=Math.sin(k*Math.PI)*1.1;lL=lR=Math.sin(k*Math.PI)*1.6}
     else if(A==='pet'){px=Math.sin(now*35)*.025;hz=Math.sin(now*9)*.1;sq=.4}
     else if(A==='hit'){px=Math.sin(now*50)*.15*(1-k);hz=-.25*(1-k);ry=Math.sin(now*30)*.3*(1-k);sq=.3}
-    L(g.position,'x',px,.3);L(g.position,'y',py,.3);L(g.rotation,'y',ry,.2);
-    L(hd.rotation,'z',hz,.25);L(hd.rotation,'y',hy,.2);
+    else if(A==='spin'){lL=lR=.9;py=Math.sin(k*Math.PI)*.3}
+    else if(A==='bow'){hx=Math.sin(k*Math.PI)*.9;lL=lR=.3}
+    L(g.position,'x',px,.3);L(g.position,'y',py,.3);if(A==='spin')g.rotation.y=k*Math.PI*4;else{g.rotation.y%=Math.PI*2;L(g.rotation,'y',ry,.2)}
+    L(hd.rotation,'z',hz,.25);L(hd.rotation,'y',hy,.2);L(hd.rotation,'x',hx,.25);
     L(aL.rotation,'z',-lL,.25);L(aR.rotation,'z',lR,.25);
     ant.rotation.z=Math.sin(now*3)*.15*RM;
     const bl=(now%3.7)<.12?.1:1;
@@ -311,7 +338,7 @@ function initRobot(){
   requestAnimationFrame(frame);
 
   const act=(n,d)=>{R.a=n;R.t0=performance.now()/1000;R.dur=d};
-  R.go=act;R.talk=ms=>{R.talkUntil=performance.now()+ms;act('wave',.01)};
+  R.go=act;R.run=n=>{const d={dance:3,wave:2.2,jump:1,spin:1.2,bow:1.3}[n];if(d)act(n,d)};R.talk=ms=>{R.talkUntil=performance.now()+ms};
   const ray=new T.Raycaster(),v=new T.Vector2(),cv=ren.domElement;
   const hitTest=e=>{const r=cv.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(v,cam);return ray.intersectObject(g,true).length>0};
   const fx=(e,s)=>{const r=el.getBoundingClientRect(),n=document.createElement('span');n.className='fx';n.textContent=s;n.style.left=(e.clientX-r.left-10)+'px';n.style.top=(e.clientY-r.top-10)+'px';el.appendChild(n);setTimeout(()=>n.remove(),900)};
@@ -326,10 +353,11 @@ function initRobot(){
   cv.addEventListener('pointercancel',()=>{down=false});
   const setMode=m=>{R.mode=m;$('mPet').setAttribute('aria-pressed',m==='pet');$('mHit').setAttribute('aria-pressed',m==='hit')};
   $('mPet').onclick=()=>setMode('pet');$('mHit').onclick=()=>setMode('hit');
-  document.querySelectorAll('#rtool [data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;act(a,a==='dance'?3:a==='wave'?2.2:1)});
+  document.querySelectorAll('#rtool [data-a]').forEach(b=>b.onclick=()=>R.run(b.dataset.a));
   bub("Salom! Meni erkalab ko'r 😊");
 }
 initRobot();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
