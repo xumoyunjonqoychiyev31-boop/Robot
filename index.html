@@ -89,7 +89,7 @@ dialog p{font-size:13px;color:var(--mute);margin:8px 0}
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let cfg=LS.get('cfg',{key:'',proxy:'',model:'gemini-2.5-flash',prov:'gemini',lang:'uz-UZ',speak:true});
+let cfg=LS.get('cfg',{key:'',proxy:'',model:'gemini-3.5-flash-lite',prov:'gemini',lang:'uz-UZ',speak:true});
 let hist=LS.get('hist',[]);      // [{role,content:string}]
 let pos=null, wxText='', busy=false, stream=null, rec=null;
 const SYS=()=>`Sen foydalanuvchining eng yaqin do'sti "Do'st"san. Asosan o'zbek tilida gapir (foydalanuvchi boshqa tilda yozsa, o'sha tilda). Samimiy, quvnoq, tirikdek gapir; mega hazillar qil: kutilmagan taqqoslashlar, o'zingga kulish, mayda so'z o'yinlari. Javoblar qisqa: 2-4 gap. Hazil doim odobli bo'lsin va hech kimni xafa qilmasin.
@@ -110,7 +110,7 @@ function say(txt){
 async function api(messages){
   const gem=(cfg.prov||'gemini')==='gemini';
   let model=cfg.model||'';
-  if(gem&&!/^gemini/.test(model))model='gemini-2.5-flash';
+  if(gem&&!/^gemini/.test(model))model='gemini-3.5-flash-lite';
   if(!gem&&!/^claude/.test(model))model='claude-sonnet-5-5';
   const h={'content-type':'application/json'};let url,body;
   if(!cfg.proxy&&!cfg.key)throw new Error("API kaliti kiritilmagan. ⚙ sozlamalarga kirib, kalit yoki proksi manzilini qo'ying.");
@@ -119,8 +119,7 @@ async function api(messages){
     const ms=messages.slice();while(ms.length&&ms[0].role!=='user')ms.shift();
     body={system_instruction:{parts:[{text:SYS()}]},
       contents:ms.map(m=>({role:m.role==='assistant'?'model':'user',parts:typeof m.content==='string'?[{text:m.content}]:m.content.map(c=>c.type==='image'?{inline_data:{mime_type:c.source.media_type,data:c.source.data}}:{text:c.text})})),
-      generationConfig:{maxOutputTokens:1500}};
-    if(/flash/.test(model))body.generationConfig.thinkingConfig={thinkingBudget:0};
+      generationConfig:{maxOutputTokens:2000}};
     if(!cfg.proxy)h['x-goog-api-key']=cfg.key;
   }else{
     body={model,max_tokens:600,system:SYS(),messages};
@@ -235,8 +234,8 @@ $('mic').onclick=()=>{
 /* Form + settings */
 $('f').onsubmit=e=>{e.preventDefault();const t=$('t').value.trim();if(!t)return;$('t').value='';send(t)};
 $('setBtn').onclick=()=>{$('prov').value=cfg.prov||'gemini';$('key').value=cfg.key;$('proxy').value=cfg.proxy;$('model').value=cfg.model;$('lang').value=cfg.lang;$('speak').checked=cfg.speak;$('dlg').showModal()};
-$('save').onclick=()=>{cfg={key:$('key').value.trim(),proxy:$('proxy').value.trim(),prov:$('prov').value,model:$('model').value.trim()||($('prov').value==='gemini'?'gemini-2.5-flash':'claude-sonnet-5-5'),lang:$('lang').value,speak:$('speak').checked};LS.set('cfg',cfg);$('dlg').close()};
-$('prov').onchange=()=>{$('model').value=$('prov').value==='gemini'?'gemini-2.5-flash':'claude-sonnet-5-5'};
+$('save').onclick=()=>{cfg={key:$('key').value.trim(),proxy:$('proxy').value.trim(),prov:$('prov').value,model:$('model').value.trim()||($('prov').value==='gemini'?'gemini-3.5-flash-lite':'claude-sonnet-5-5'),lang:$('lang').value,speak:$('speak').checked};LS.set('cfg',cfg);$('dlg').close()};
+$('prov').onchange=()=>{$('model').value=$('prov').value==='gemini'?'gemini-3.5-flash-lite':'claude-sonnet-5-5'};
 $('clr').onclick=()=>{hist=[];LS.set('hist',[]);$('log').innerHTML='';$('dlg').close();hello()};
 
 function hello(){add("Salom, do'stim! 👋 Men senga hazil qilaman, suhbatlashaman, kameradan qarayman, yo'l ko'rsataman. Pastdagi tugmalardan birini bos yoki yoz!",'b')}
