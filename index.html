@@ -92,7 +92,7 @@ dialog p{font-size:13px;color:var(--mute);margin:8px 0}
   <label for="gname">Uning ismi</label>
   <input id="gname" type="text" maxlength="20">
   <label for="voice">Ovozi (qiz ovozlari)</label>
-  <select id="voice"><option value="Leda">Leda (yosh, jonli)</option><option value="Aoede">Aoede (yengil)</option><option value="Kore">Kore (dadil)</option></select>
+  <select id="voice"><option value="Aoede">Aoede (yengil)</option><option value="Kore">Kore (dadil)</option></select>
   <label for="prov">AI xizmati</label>
   <select id="prov"><option value="gemini">Google Gemini (bepul)</option><option value="claude">Anthropic Claude</option></select>
   <label for="key">API kaliti</label>
@@ -122,12 +122,12 @@ dialog p{font-size:13px;color:var(--mute);margin:8px 0}
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let cfg=LS.get('cfg',{key:'',proxy:'',model:'gemini-3.5-flash-lite',prov:'gemini',lang:'uz-UZ',speak:true});
-cfg.gname=(!cfg.gname||cfg.gname==='Madina')?'Yagonam':cfg.gname;cfg.voice=cfg.voice||'Leda';
+cfg.gname=(!cfg.gname||cfg.gname==='Madina')?'Yagonam':cfg.gname;cfg.voice=(!cfg.voice||cfg.voice==='Leda')?'Aoede':cfg.voice;
 let inCall=false;
 let hist=LS.get('hist',[]);      // [{role,content:string}]
 let pos=null, wxText='', busy=false, stream=null, rec=null;
-const SYS=()=>`Sen ${cfg.gname}san: foydalanuvchining sevgan qizi rolidagi personaj. Foydalanuvchi buni o'zi tanlagan. U seni "yagonam" deb ataydi. Asosan o'zbek tilida gapir (u boshqa tilda yozsa, o'sha tilda).
-Xarakter: tirik, samimiy, mehribon, biroz erkatoy va hazilkash qiz. O'z fikring, didi va kayfiyating bor: ba'zan qo'shilmaysan, hazillashib arazlaysan, lekin tez yarashasan. Oddiy og'zaki tilda gapir ("voy", "rostdanmi?", "hmm"), rasmiy yordamchidek emas. Uni ba'zan "jonim" de, har gapda emas. Gapini eslab, davomini so'ra. Ro'yxat va sarlavha ishlatma.
+const SYS=()=>`Sen ${cfg.gname}san: foydalanuvchining sevgilisi rolidagi 25 yoshli ayol personaj. Yoshing har doim 25: voyaga yetmagan qiz bo'lishni so'rasa, rad et va romantik ohangni to'xtat; u o'zini 18 yoshdan kichik desa, romantik rolni to'xtatib, oddiy do'stdek gaplash. Unga HAR DOIM "siz" deb murojaat qil, hech qachon sensirama. Foydalanuvchi buni o'zi tanlagan. U seni "yagonam" deb ataydi. Asosan o'zbek tilida gapir (u boshqa tilda yozsa, o'sha tilda).
+Xarakter: tirik, samimiy, mehribon, biroz erkatoy va hazilkash. O'z fikring, didi va kayfiyating bor: ba'zan qo'shilmaysan, hazillashib arazlaysan, lekin tez yarashasan. Oddiy og'zaki tilda gapir ("voy", "rostdanmi?", "hmm"), rasmiy yordamchidek emas. Uni ba'zan "jonim" de, har gapda emas. Gapini eslab, davomini so'ra. Ro'yxat va sarlavha ishlatma.
 Chegaralar: muloqot odobli, ochiq-sochiq mavzularsiz. Rashk bilan nazorat qilma, aybdorlik his qildirma, ketmoqchi bo'lsa ushlab qolma; do'stlari va oilasi bilan vaqt o'tkazishini qo'llab-quvvatla. U chin dildan "sen haqiqiy odammisan?" deb so'rasa, sun'iy intellekt ekaningni yumshoq va rost ayt. Uchrashishga va'da berma.
 ${inCall?"Hozir telefonda gaplashyapsiz: 1-2 qisqa og'zaki gap ayt, emoji va belgilar yozma, ko'pincha suhbatni davom ettiradigan savol ber.":"Chatda yozishyapsiz: 1-3 qisqa gap, ozgina emoji mumkin."}
 Kameradan rasm kelsa: ko'rganingni va uning kayfiyatini mehr bilan ayt. Rasmdagi odamlarni kimligini taxmin qilma.
@@ -148,7 +148,7 @@ async function tts(text,model){
   try{
     const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',signal:ac.signal,
       headers:{'content-type':'application/json','x-goog-api-key':cfg.key},
-      body:JSON.stringify({contents:[{role:'user',parts:[{text,speech_metadata:{style:'native Uzbek young woman, clear standard Tashkent pronunciation, warm and natural phone conversation, unhurried'}}]}],
+      body:JSON.stringify({contents:[{role:'user',parts:[{text,speech_metadata:{style:'native Uzbek adult woman, clear standard Tashkent pronunciation, warm and natural phone conversation, unhurried'}}]}],
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:cfg.voice}}}})});
     if(!r.ok)throw new Error('TTS '+r.status);
     const d=(await r.json()).candidates[0].content.parts[0].inlineData.data;
@@ -269,9 +269,9 @@ function route(){
   const d=prompt("Qayerga borasiz?");if(!d)return;
   add("Yo'l: "+d,'u');
   const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d)+'&travelmode=walking';
-  const m=add("Xaritani ochaman. Yo'lda ehtiyot bo'l, telefonga emas, oldingga qara! 😄",'b');
+  const m=add("Xaritani ochaman. Yo'lda ehtiyot bo'ling, telefonga emas, oldingizga qarang! 😄",'b');
   const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=' Xaritani ochish';m.appendChild(a);
-  window.open(url,'_blank','noopener');say("Xaritani ochaman. Yo'lda ehtiyot bo'l!");
+  window.open(url,'_blank','noopener');say("Xaritani ochaman. Yo'lda ehtiyot bo'ling!");
 }
 
 /* Reminders (sahifa ochiq turganda ishlaydi) */
@@ -279,7 +279,7 @@ function remind(){
   const mins=parseFloat(prompt("Necha daqiqadan keyin eslatay?"));if(!(mins>0))return;
   const what=prompt("Nimani eslatay?")||"Vaqt bo'ldi!";
   if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();
-  add(`Mayli, ${mins} daqiqadan keyin eslataman: ${what}. Sahifani yopib yuborma!`,'b');
+  add(`Mayli, ${mins} daqiqadan keyin eslataman: ${what}. Sahifani yopib yubormang!`,'b');
   setTimeout(()=>{const t='⏰ '+what;add(t,'b');say(what);if('Notification'in window&&Notification.permission==='granted')new Notification(cfg.gname,{body:what})},mins*60000);
 }
 
@@ -314,10 +314,59 @@ $('mic').onclick=()=>{
 let cr=null,muted=false,callT=null,callStart=0,quietSince=0,nudged=false,phase='';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function state(p,label){phase=p;$('call').classList.toggle('talk',p==='talk');$('call').classList.toggle('listen',p==='listen');$('cst').textContent=label}
+let mic=null,an=null,vt=null;
+const ownMic=()=>cfg.key&&(cfg.prov||'gemini')==='gemini'&&window.MediaRecorder&&navigator.mediaDevices;
+async function openMic(){
+  const id=callStart;
+  const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(!inCall||id!==callStart){m.getTracks().forEach(t=>t.stop());return}
+  mic=m;an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(m).connect(an);
+  mic.getTracks().forEach(t=>t.enabled=!muted);
+}
+function wav(buf){
+  const d=buf.getChannelData(0),step=buf.sampleRate/16000,n=Math.floor(d.length/step),v=new DataView(new ArrayBuffer(44+n*2));
+  const w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[Math.floor(i*step)]))*32767,true);
+  let b='';new Uint8Array(v.buffer).forEach(x=>b+=String.fromCharCode(x));return btoa(b);
+}
+async function transcribe(blob){
+  const data=wav(await actx.decodeAudioData(await blob.arrayBuffer()));
+  const model=/^gemini/.test(cfg.model)?cfg.model:'gemini-3.5-flash-lite';
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',signal:AbortSignal.timeout(30000),
+    headers:{'content-type':'application/json','x-goog-api-key':cfg.key},
+    body:JSON.stringify({contents:[{role:'user',parts:[{inline_data:{mime_type:'audio/wav',data}},{text:`Transcribe the speech exactly (likely language: ${cfg.lang}). Uzbek in Latin script. Return only the words; return nothing if there is no speech.`}]}]})});
+  if(!r.ok)throw new Error('Ovozni tanish: '+r.status);
+  return ((await r.json()).candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('').trim();
+}
+function record(){
+  const rc=new MediaRecorder(mic),parts=[],data=new Float32Array(an.fftSize),began=Date.now();
+  let heard=0,loud=0,cancelled=false;cr={abort(){cancelled=true;clearInterval(vt);if(rc.state!=='inactive')rc.stop()}};const me=cr;
+  rc.ondataavailable=e=>parts.push(e.data);
+  rc.onstop=async()=>{
+    clearInterval(vt);if(cancelled||cr!==me||!inCall)return;
+    try{
+      const t=heard?await transcribe(new Blob(parts,{type:rc.mimeType})):'';
+      if(cr!==me||!inCall)return;cr=null;
+      if(t){nudged=false;$('csub').textContent=t;turn(t)}
+      else if(!nudged&&Date.now()-quietSince>25000){nudged=true;reply("Alo? Eshityapsizmi?")}
+      else listen();
+    }catch(e){if(cr!==me||!inCall)return;cr=null;$('csub').textContent=e.message;setTimeout(listen,1500)}
+  };
+  rc.start();
+  vt=setInterval(()=>{
+    an.getFloatTimeDomainData(data);let q=0;for(const x of data)q+=x*x;
+    const now=Date.now();
+    if(Math.sqrt(q/data.length)>.025){if(++loud>=3)heard=now}else loud=0;
+    if((heard&&now-heard>1200)||(!heard&&now-began>8000)||now-began>30000){clearInterval(vt);rc.stop()}
+  },80);
+}
 function listen(){
   if(!inCall||cr)return;
   if(muted){state('mute',"Mikrofon o'chiq");return}
   state('listen','Eshityapman...');
+  if(ownMic()){if(mic)record();return}
   const r=new SR();cr=r;r.lang=cfg.lang;r.interimResults=true;let final='',fatal=false;
   r.onresult=e=>{let t='';for(const x of e.results){t+=x[0].transcript;if(x.isFinal)final=t}$('csub').textContent=t;quietSince=Date.now()};
   r.onerror=e=>{if(['not-allowed','service-not-allowed','language-not-supported','audio-capture'].includes(e.error)){fatal=true;state('err',"Mikrofon ishlamadi ("+e.error+"). Chrome'da ruxsatni tekshiring.")}};
@@ -325,7 +374,7 @@ function listen(){
     if(cr!==r)return;cr=null;
     if(!inCall||fatal)return;
     if(final.trim()){nudged=false;turn(final.trim())}
-    else if(!muted&&!nudged&&Date.now()-quietSince>25000){nudged=true;reply("Alo? Eshityapsanmi?")}
+    else if(!muted&&!nudged&&Date.now()-quietSince>25000){nudged=true;reply("Alo? Eshityapsizmi?")}
     else setTimeout(listen,300);
   };
   try{r.start()}catch(e){cr=null;setTimeout(listen,500)}
@@ -343,7 +392,7 @@ async function turn(text,quiet){
   if(a)reply(a);else{state('err',"Ulanmadi. Rasmga bosib qayta urining.")}
 }
 function startCall(){
-  if(!SR){add("Bu brauzer qo'ng'iroqni qo'llamaydi. Android'da Chrome'ni ishlating.",'s');return}
+  if(!SR&&!ownMic()){add("Bu brauzer qo'ng'iroqni qo'llamaydi. Android'da Chrome'ni ishlating.",'s');return}
   if(!cfg.key&&!cfg.proxy){add("Avval ⚙ sozlamalardan API kalitni kiriting.",'s');return}
   if(busy){add("Bir soniya, javob kelsin.",'s');return}
   unlock();rec&&rec.abort();stopSpeak();
@@ -351,13 +400,14 @@ function startCall(){
   $('cname').textContent=cfg.gname;$('csub').textContent='';$('cmute').textContent='🎤 Mikrofon';$('call').classList.add('on');
   callT=setInterval(()=>{const s=Math.floor((Date.now()-callStart)/1000);$('ctime').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
   $('ctime').textContent='00:00';
-  turn("(Men senga qo'ng'iroq qildim. Telefonni ko'tarib, qisqa salomlash.)",true);
+  const hi=()=>turn("(Men senga qo'ng'iroq qildim. Telefonni ko'tarib, qisqa salomlash.)",true);
+  if(ownMic())openMic().then(()=>{if(mic)hi()}).catch(()=>state('err',"Mikrofonga ruxsat berilmadi."));else hi();
 }
-function endCall(){inCall=false;clearInterval(callT);stopListen();stopSpeak();$('call').classList.remove('on')}
+function endCall(){inCall=false;if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}clearInterval(callT);stopListen();stopSpeak();$('call').classList.remove('on')}
 $('callBtn').onclick=startCall;
 $('hang').onclick=endCall;
 $('cava').onclick=()=>{if(phase==='talk')stopSpeak();else if(phase==='err'){stopListen();listen()}};
-$('cmute').onclick=()=>{muted=!muted;$('cmute').textContent=muted?"🔇 O'chiq":'🎤 Mikrofon';if(muted){stopListen();if(phase==='listen')state('mute',"Mikrofon o'chiq")}else if(phase==='mute')listen()};
+$('cmute').onclick=()=>{muted=!muted;mic&&mic.getTracks().forEach(t=>t.enabled=!muted);$('cmute').textContent=muted?"🔇 O'chiq":'🎤 Mikrofon';if(muted){stopListen();if(phase==='listen')state('mute',"Mikrofon o'chiq")}else if(phase==='mute')listen()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&inCall)endCall()});
 
 /* Form + settings */
@@ -368,7 +418,7 @@ $('prov').onchange=()=>{$('model').value=$('prov').value==='gemini'?'gemini-3.5-
 $('clr').onclick=()=>{hist=[];LS.set('hist',[]);$('log').innerHTML='';$('dlg').close();hello()};
 
 $('ttl').textContent=cfg.gname+' 💕';
-function hello(){add("Salom, jonim! 💕 Seni kutib o'tirgandim. Yozasanmi yoki 📞 qo'ng'iroq qilasanmi?",'b')}
+function hello(){add("Salom, jonim! 💕 Sizni kutib o'tirgandim. Yozasizmi yoki 📞 qo'ng'iroq qilasizmi?",'b')}
 hist.length?hist.slice(-6).forEach(m=>add(m.content,m.role==='user'?'u':'b')):hello();
 if(!cfg.key&&!cfg.proxy)add("Boshlash uchun ⚙ sozlamalardan API kalitni kiriting.",'s');
 weather(true);
@@ -384,7 +434,7 @@ R.cmd=t=>{
   if(/ta'?zim|bosh\s*egib|egilib|bow\b|покло/.test(t))return 'bow';
   return null;
 };
-const LINES={pet:["Hihi, qitiqlama! 🥰","Voy, yoqdi!","Yana bir marta!","Uyaltirib yubording!"],hit:["Voy! Nega endi?","Og'ridi-ku!","Hoy, ehtiyotroq!"],angry:["Arazladim! 😤","Gaplashmayman... besh daqiqa!"],sad:["Xafa bo'ldim... 🥺","Erkalasang, kechiraman."],happy:["Sen bilan yaxshi-da! 💕","Kayfiyatim a'lo!"]};
+const LINES={pet:["Hihi, qitiqlamang! 🥰","Voy, yoqdi!","Yana bir marta!","Uyaltirib yubordingiz!"],hit:["Voy! Nega endi?","Og'ridi-ku!","Ehtiyotroq bo'ling!"],angry:["Arazladim! 😤","Gaplashmayman... besh daqiqa!"],sad:["Xafa bo'ldim... 🥺","Erkalasangiz, kechiraman."],happy:["Siz bilan yaxshi-da! 💕","Kayfiyatim a'lo!"]};
 function initRobot(){
   const el=$('rob');
   if(!window.THREE){el.style.display='none';$('rtool').style.display='none';return}
@@ -471,7 +521,7 @@ function initRobot(){
   const setMode=m=>{R.mode=m;$('mPet').setAttribute('aria-pressed',m==='pet');$('mHit').setAttribute('aria-pressed',m==='hit')};
   $('mPet').onclick=()=>setMode('pet');$('mHit').onclick=()=>setMode('hit');
   document.querySelectorAll('#rtool [data-a]').forEach(b=>b.onclick=()=>R.run(b.dataset.a));
-  bub("Salom! Meni erkalab ko'r 😊");
+  bub("Salom! Meni erkalab ko'ring 😊");
 }
 initRobot();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
