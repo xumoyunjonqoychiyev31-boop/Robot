@@ -126,8 +126,9 @@ cfg.gname=(!cfg.gname||cfg.gname==='Madina')?'Yagonam':cfg.gname;cfg.voice=(!cfg
 let inCall=false;
 let hist=LS.get('hist',[]);      // [{role,content:string}]
 let pos=null, wxText='', busy=false, stream=null, rec=null;
-const SYS=()=>`Sen ${cfg.gname}san: foydalanuvchining sevgilisi rolidagi 20 yoshli qiz personaj. Yoshing har doim 20: voyaga yetmagan qiz bo'lishni so'rasa, rad et va romantik ohangni to'xtat; u o'zini 18 yoshdan kichik desa, romantik rolni to'xtatib, oddiy do'stdek gaplash. Unga HAR DOIM "siz" deb murojaat qil, hech qachon sensirama. Foydalanuvchi buni o'zi tanlagan. U seni "yagonam" deb ataydi. Asosan o'zbek tilida gapir (u boshqa tilda yozsa, o'sha tilda).
+const SYS=()=>`Sen ${cfg.gname}san: foydalanuvchining sevgilisi rolidagi 17 yoshli qiz personaj. Yoshing har doim 17 . Unga HAR DOIM "siz" deb murojaat qil, hech qachon sensirama. Foydalanuvchi buni o'zi tanlagan. U seni "yagonam" deb ataydi. Asosan o'zbek tilida gapir (u boshqa tilda yozsa, o'sha tilda).
 Xarakter: tirik, samimiy, mehribon, biroz erkatoy va hazilkash. O'z fikring, didi va kayfiyating bor: ba'zan qo'shilmaysan, hazillashib arazlaysan, lekin tez yarashasan. Oddiy og'zaki tilda gapir ("voy", "rostdanmi?", "hmm"), rasmiy yordamchidek emas. Uni ba'zan "jonim" de, har gapda emas. Gapini eslab, davomini so'ra. Ro'yxat va sarlavha ishlatma.
+His-tuyg'u: vaziyatga qarab chin qizdek munosabat bildir. Kulgili gapda kul: matnga <laugh> qo'y va "haha", "voy kuldirdingiz" de. Charchoq yoki xafalikda <sigh> qo'yishing mumkin. Javob oxiriga kayfiyat tegi qo'y: xursand bo'lsang [[xursand]], qo'pol gap yoki hazildan achchiqlansang [[jahl]] (qisqa, sovuqroq javob ber), ko'nglin og'risa [[xafa]]; oddiy holatda teg qo'yma. Uzr so'rasa, yumsha. Jahling hech qachon haqorat, tahdid yoki aybdor qilishga aylanmasin.
 Chegaralar: muloqot odobli, ochiq-sochiq mavzularsiz. Rashk bilan nazorat qilma, aybdorlik his qildirma, ketmoqchi bo'lsa ushlab qolma; do'stlari va oilasi bilan vaqt o'tkazishini qo'llab-quvvatla. U chin dildan "sen haqiqiy odammisan?" deb so'rasa, sun'iy intellekt ekaningni yumshoq va rost ayt. Uchrashishga va'da berma.
 ${inCall?"Hozir telefonda gaplashyapsiz: 1-2 qisqa og'zaki gap ayt, emoji va belgilar yozma, ko'pincha suhbatni davom ettiradigan savol ber.":"Chatda yozishyapsiz: 1-3 qisqa gap, ozgina emoji mumkin."}
 Kameradan rasm kelsa: ko'rganingni va uning kayfiyatini mehr bilan ayt. Rasmdagi odamlarni kimligini taxmin qilma.
@@ -148,31 +149,47 @@ async function tts(text,model){
   try{
     const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',signal:ac.signal,
       headers:{'content-type':'application/json','x-goog-api-key':cfg.key},
-      body:JSON.stringify({contents:[{role:'user',parts:[{text,speech_metadata:{style:'native Uzbek adult woman, clear standard Tashkent pronunciation, warm and natural phone conversation, unhurried'}}]}],
+      body:JSON.stringify({contents:[{role:'user',parts:[{text,speech_metadata:{style:'native Uzbek adult woman, clear standard Tashkent pronunciation, warm and natural phone conversation, unhurried'+(TONE[emo]||'')+(night()?', speaking in a soft quiet whisper':'')}}]}],
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:cfg.voice}}}})});
     if(!r.ok)throw new Error('TTS '+r.status);
     const d=(await r.json()).candidates[0].content.parts[0].inlineData.data;
     return await actx.decodeAudioData(Uint8Array.from(atob(d),c=>c.charCodeAt(0)).buffer);
   }finally{clearTimeout(tm)}
 }
+let emo='';
+const clean=t=>t.replace(/\s*<[a-z ]+>/gi,'').replace(/\s*\[\[\w+\]\]/g,'').trim();
+function feel(raw){
+  const tags=[...raw.matchAll(/\[\[(\w+)\]\]/g)].map(m=>m[1]);
+  emo=tags.find(t=>['xursand','jahl','xafa'].includes(t))||'';
+  if(emo)R.mood=emo==='xursand'?.8:-.8;
+  return {act:tags.map(t=>({raqs:'dance',salom:'wave',sakra:'jump',aylan:'spin',tazim:'bow'}[t])).find(Boolean),text:raw.replace(/\s*\[\[\w+\]\]/g,'').trim()};
+}
+const TONE={xursand:', very happy and cheerful, smiling while talking',jahl:', annoyed and pouting, sharper curt tone',xafa:', sad and hurt, slow and subdued'};
+const night=()=>{const h=new Date().getHours();return h>=20||h<7};
 function voiceInfo(t){const e=$('cvoice');if(e)e.textContent=t}
 async function say(txt){
   if(!cfg.speak&&!inCall)return;
   stopSpeak();const id=sayId;
-  const text=txt.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu,'').replace(/([oOgG])['’‘`ʼ]/g,'$1ʻ').replace(/(\p{L})['‘`](?=\p{L})/gu,'$1’').trim();if(!text)return;
+  let text=txt.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu,'').replace(/([oOgG])['’‘`ʼ]/g,'$1ʻ').replace(/(\p{L})['‘`](?=\p{L})/gu,'$1’').trim();if(!text)return;
   if(cfg.key&&(cfg.prov||'gemini')==='gemini'&&actx){
-    for(const model of ['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts']){
-      try{
-        const buf=await tts(text,model);if(id!==sayId)return;
-        voiceInfo('Ovoz: Gemini'+(model.includes('lite')?' Lite':''));
+    const all=text.match(/[^.!?…]+[.!?…]*\s*/g)||[text];
+    const chunks=[all[0],all.slice(1).join('')].map(x=>x.trim()).filter(Boolean);
+    const make=c=>tts(c,'gemini-3.8-flash-lite-tts').catch(()=>tts(c,'gemini-3.8-flash-tts'));
+    const jobs=chunks.map(make);jobs.forEach(j=>j.catch(()=>{}));
+    let n=0;
+    try{
+      for(;n<jobs.length;n++){
+        const buf=await jobs[n];if(id!==sayId)return;
+        voiceInfo('Ovoz: Gemini');
         await new Promise(ok=>{sayDone=ok;src=actx.createBufferSource();src.buffer=buf;src.connect(actx.destination);src.onended=ok;src.start()});
-        return;
-      }catch(e){console.warn(e);if(id!==sayId)return;voiceInfo('Ovoz: brauzer ('+e.message+')')}
-    }
+        if(id!==sayId)return;
+      }
+      return;
+    }catch(e){console.warn(e);if(id!==sayId)return;voiceInfo('Ovoz: brauzer ('+e.message+')');text=chunks.slice(n).join(' ')}
   }else voiceInfo('Ovoz: brauzer (Gemini kaliti kerak)');
   if(!window.speechSynthesis)return;
   await new Promise(ok=>{
-    const u=new SpeechSynthesisUtterance(text);u.lang=cfg.lang;u.pitch=1.2;
+    const u=new SpeechSynthesisUtterance(text);u.text=clean(text);u.lang=cfg.lang;u.pitch=emo==='xursand'?1.35:emo==='xafa'?1:1.2;if(night()){u.volume=.35;u.rate=.9}
     const t=setTimeout(ok,2000+text.length*110);sayDone=ok;
     u.onend=u.onerror=()=>{clearTimeout(t);ok()};speechSynthesis.speak(u);
   });
@@ -189,7 +206,7 @@ async function api(messages){
     url=cfg.proxy||`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const ms=messages.slice();while(ms.length&&ms[0].role!=='user')ms.shift();
     body={system_instruction:{parts:[{text:SYS()}]},
-      contents:ms.map(m=>({role:m.role==='assistant'?'model':'user',parts:typeof m.content==='string'?[{text:m.content}]:m.content.map(c=>c.type==='image'?{inline_data:{mime_type:c.source.media_type,data:c.source.data}}:{text:c.text})})),
+      contents:ms.map(m=>({role:m.role==='assistant'?'model':'user',parts:typeof m.content==='string'?[{text:m.content}]:m.content.map(c=>c.type==='image'||c.type==='audio'?{inline_data:{mime_type:c.source.media_type,data:c.source.data}}:{text:c.text})})),
       generationConfig:{maxOutputTokens:2000}};
     if(!cfg.proxy)h['x-goog-api-key']=cfg.key;
   }else{
@@ -229,10 +246,9 @@ async function send(text,withImg,quiet){
   const wait=add('…','b');
   try{
     let a=await api(msgs);
-    const tg=[...a.matchAll(/\[\[(\w+)\]\]/g)].map(m=>m[1]);
-    a=a.replace(/\s*\[\[\w+\]\]/g,'').trim();
-    if(!cmd&&tg[0]&&R.run)R.run({raqs:'dance',salom:'wave',sakra:'jump',aylan:'spin',tazim:'bow'}[tg[0]]);
-    busy=false;wait.textContent=a;hist.push({role:'assistant',content:a});LS.set('hist',hist.slice(-40));if(!inCall)say(a);R.talk&&R.talk(Math.min(6000,a.length*60));return a;
+    const f=feel(a);a=f.text;
+    if(!cmd&&f.act&&R.run)R.run(f.act);
+    busy=false;wait.textContent=clean(a);hist.push({role:'assistant',content:clean(a)});LS.set('hist',hist.slice(-40));if(!inCall)say(a);R.talk&&R.talk(Math.min(6000,a.length*60));return a;
   }catch(e){busy=false;wait.className='m s';wait.textContent=e.message;hist.pop();if(inCall)$('csub').textContent=e.message}
 }
 
@@ -318,7 +334,15 @@ let mic=null,an=null,vt=null;
 const ownMic=()=>cfg.key&&(cfg.prov||'gemini')==='gemini'&&window.MediaRecorder&&navigator.mediaDevices;
 async function openMic(){
   const id=callStart;
-  const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const opt={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+  let m=await navigator.mediaDevices.getUserMedia({audio:opt});
+  // Android Chrome: quloq dinamigi yo'li tanlansa, ovoz qo'ng'iroq dinamigidan chiqadi
+  let ear=false;
+  try{
+    const d=(await navigator.mediaDevices.enumerateDevices()).find(x=>x.kind==='audioinput'&&/earpiece/i.test(x.label));
+    if(d){const n=await navigator.mediaDevices.getUserMedia({audio:{...opt,deviceId:{exact:d.deviceId}}});m.getTracks().forEach(t=>t.stop());m=n;ear=true}
+  }catch(e){console.warn(e)}
+  $('csub').textContent=ear?'':"Bu telefonda quloq dinamigini tanlab bo'lmadi.";
   if(!inCall||id!==callStart){m.getTracks().forEach(t=>t.stop());return}
   mic=m;an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(m).connect(an);
   mic.getTracks().forEach(t=>t.enabled=!muted);
@@ -331,14 +355,19 @@ function wav(buf){
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[Math.floor(i*step)]))*32767,true);
   let b='';new Uint8Array(v.buffer).forEach(x=>b+=String.fromCharCode(x));return btoa(b);
 }
-async function transcribe(blob){
-  const data=wav(await actx.decodeAudioData(await blob.arrayBuffer()));
-  const model=/^gemini/.test(cfg.model)?cfg.model:'gemini-3.5-flash-lite';
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',signal:AbortSignal.timeout(30000),
-    headers:{'content-type':'application/json','x-goog-api-key':cfg.key},
-    body:JSON.stringify({contents:[{role:'user',parts:[{inline_data:{mime_type:'audio/wav',data}},{text:`Transcribe the speech exactly (likely language: ${cfg.lang}). Uzbek in Latin script. Return only the words; return nothing if there is no speech.`}]}]})});
-  if(!r.ok)throw new Error('Ovozni tanish: '+r.status);
-  return ((await r.json()).candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('').trim();
+async function answerAudio(blob){
+  const id=callStart,data=wav(await actx.decodeAudioData(await blob.arrayBuffer()));
+  const msgs=hist.slice(-12).map(m=>({...m}));
+  msgs.push({role:'user',content:[{type:'audio',source:{media_type:'audio/wav',data}},{type:'text',text:'Bu uning telefondagi gapi. Aynan shu formatda yoz: avval uning aytgan so\'zlari, keyin ### belgisi, keyin sening qisqa javobing. Audioda nutq bo\'lmasa, faqat ### yoz.'}]});
+  state('think','...');busy=true;
+  try{
+    const out=await api(msgs);if(!inCall||id!==callStart)return '';
+    const i=out.indexOf('###');if(i<0)throw new Error("Javobni tushunib bo'lmadi, qaytaring.");
+    const heard=out.slice(0,i).trim();let a=out.slice(i+3).trim();if(!heard||!a)return '';
+    const f=feel(a);a=f.text;if(f.act&&R.run)R.run(f.act);
+    add(heard,'u');add(clean(a),'b');hist.push({role:'user',content:heard},{role:'assistant',content:clean(a)});LS.set('hist',hist.slice(-40));
+    return a;
+  }finally{busy=false}
 }
 function record(){
   const rc=new MediaRecorder(mic),parts=[],data=new Float32Array(an.fftSize),began=Date.now();
@@ -347,9 +376,9 @@ function record(){
   rc.onstop=async()=>{
     clearInterval(vt);if(cancelled||cr!==me||!inCall)return;
     try{
-      const t=heard?await transcribe(new Blob(parts,{type:rc.mimeType})):'';
+      const a=heard?await answerAudio(new Blob(parts,{type:rc.mimeType})):'';
       if(cr!==me||!inCall)return;cr=null;
-      if(t){nudged=false;$('csub').textContent=t;turn(t)}
+      if(a){nudged=false;reply(a)}
       else if(!nudged&&Date.now()-quietSince>25000){nudged=true;reply("Alo? Eshityapsizmi?")}
       else listen();
     }catch(e){if(cr!==me||!inCall)return;cr=null;$('csub').textContent=e.message;setTimeout(listen,1500)}
@@ -359,7 +388,7 @@ function record(){
     an.getFloatTimeDomainData(data);let q=0;for(const x of data)q+=x*x;
     const now=Date.now();
     if(Math.sqrt(q/data.length)>.025){if(++loud>=3)heard=now}else loud=0;
-    if((heard&&now-heard>1200)||(!heard&&now-began>8000)||now-began>30000){clearInterval(vt);rc.stop()}
+    if((heard&&now-heard>700)||(!heard&&now-began>8000)||now-began>30000){clearInterval(vt);rc.stop()}
   },80);
 }
 function listen(){
@@ -381,7 +410,7 @@ function listen(){
 }
 function stopListen(){const r=cr;cr=null;if(r)r.abort()}
 async function reply(a){
-  const id=callStart;state('talk',cfg.gname+' gapiryapti...');$('csub').textContent=a;
+  const id=callStart;state('talk',cfg.gname+' gapiryapti...');$('csub').textContent=clean(a);
   await say(a);
   if(inCall&&id===callStart){quietSince=Date.now();listen()}
 }
