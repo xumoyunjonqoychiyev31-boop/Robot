@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Do'stim</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d2133">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Do'stim">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf2fb;--ink:#14213d;--card:#fff;--sun:#ffc233;--coral:#ff6b5e;--mute:#5b6b86;--line:#d3deee}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a2e;--ink:#eef3fb;--card:#1b2a47;--mute:#9db0cf;--line:#2c3e60}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:500 16px/1.45 Nunito,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:720px;margin:auto;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+h1{font-size:22px;font-weight:900;margin:0;flex:1}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:8px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#cam{display:none;padding:0 14px;gap:10px;align-items:center}
+#cam.on{display:flex}
+video{width:112px;height:84px;object-fit:cover;border-radius:16px;background:#000;transform:scaleX(-1)}
+#camside{font-size:14px;color:var(--mute)}
+#wx{padding:0 14px;font-size:14px;color:var(--mute);min-height:20px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:8px 14px;scrollbar-width:none}
+#chips button{white-space:nowrap;flex:none}
+#log{flex:1;overflow-y:auto;padding:8px 14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:20px;white-space:pre-wrap;word-wrap:break-word}
+.b{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+.u{background:var(--ink);color:var(--bg);border-bottom-right-radius:6px;align-self:flex-end}
+.s{align-self:center;color:var(--mute);font-size:14px}
+form{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+input[type=text]{flex:1;min-width:0;font:inherit;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#mic.rec{background:var(--coral);color:#fff;border-color:var(--coral)}
+#go{background:var(--sun);color:#14213d;font-weight:900;border-color:var(--sun)}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);width:min(92vw,420px)}
+dialog label{display:block;margin:10px 0 4px;font-weight:700;font-size:14px}
+dialog input,dialog select{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+dialog .row{display:flex;align-items:center;gap:8px;margin-top:10px}
+dialog .row input{width:auto}
+dialog p{font-size:13px;color:var(--mute);margin:8px 0}
+@media(prefers-reduced-motion:no-preference){.m{animation:pop .15s ease-out}@keyframes pop{from{transform:scale(.96);opacity:.4}}}
+#rob{position:relative;height:clamp(170px,27vh,250px);margin:0 14px;border-radius:24px;background:var(--card);border:1px solid var(--line);overflow:hidden;touch-action:none}
+#rob canvas{display:block;width:100%;height:100%;touch-action:none}
+#rbub{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--sun);color:#14213d;font-weight:700;padding:4px 12px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#rbub.on{opacity:1}
+.fx{position:absolute;font-size:22px;pointer-events:none;animation:fl .9s ease-out forwards}
+@keyframes fl{to{transform:translateY(-60px);opacity:0}}
+#rtool{display:flex;gap:6px;padding:8px 14px 0;overflow-x:auto;scrollbar-width:none}
+#rtool button{flex:none;padding:6px 12px}
+#rtool button[aria-pressed=true]{background:var(--sun);color:#14213d;border-color:var(--sun);font-weight:900}
+#call{display:none;position:fixed;inset:0;z-index:20;background:linear-gradient(#10324a,#14213d);color:#fff;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(48px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom));text-align:center}
+#call.on{display:flex}
+#cava{width:150px;height:150px;border-radius:50%;border:0;background:#5ee1ff;font-size:70px;padding:0}
+#call.talk #cava{box-shadow:0 0 0 16px rgba(94,225,255,.3)}
+#call.listen #cava{box-shadow:0 0 0 8px rgba(94,225,255,.45)}
+#cname{font-size:30px;font-weight:900}
+#cst,#ctime{opacity:.85}
+#csub{min-height:96px;max-height:30vh;overflow-y:auto;font-size:18px}
+#call .btns{display:flex;gap:20px}
+#call .btns button{padding:16px 24px;font-weight:700}
+#hang{background:#ff3b30;color:#fff;border-color:#ff3b30}
+body>*:not(#stage):not(dialog){display:none!important}
+#stage{position:fixed;inset:0;z-index:25;background:radial-gradient(circle at 50% 38%,#4a5070,#1d2133 75%);overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#box{position:absolute;inset:env(safe-area-inset-top) 0 0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#bun{width:100%;height:94%;object-fit:contain;object-position:bottom;transform-origin:50% 100%}
+#box.full{bottom:4%}
+#anim{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%;animation:breathe 3.2s ease-in-out infinite}
+#anim.talk{animation:talk .55s ease-in-out infinite}
+#anim.dance{animation:dance .5s ease-in-out 6}#anim.jump{animation:jump .8s ease-out}#anim.spin{animation:spin 1s}#anim.bow,#anim.wave{animation:bow 1.1s}
+@keyframes breathe{50%{transform:scale(1.012,1.022)}}
+@keyframes talk{50%{transform:translateY(-6px) rotate(.8deg)}}
+@keyframes dance{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes jump{45%{transform:translateY(-14%)}}
+@keyframes spin{to{transform:rotateY(360deg)}}
+@keyframes bow{50%{transform:rotate(9deg) scale(.96)}}
+#dot{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;width:12px;height:12px;border-radius:50%}
+#msg{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.65);color:#fff;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#msg.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Jasur 🤝</h1>
+  <button id="callBtn" type="button">📞 Qo'ng'iroq</button>
+  <button id="camBtn" type="button" aria-label="Kamerani yoqish">📷 Kamera</button>
+  <button id="setBtn" type="button" aria-label="Sozlamalar">⚙</button>
+</header>
+<div id="cam"><video id="vid" playsinline muted></video><div id="camside"><label><input type="checkbox" id="auto"> Kayfiyatimni o'zi kuzatsin (har 45 soniyada)</label></div></div>
+<div id="wx"></div>
+<div id="rob" role="img" aria-label="3D robot. Erkalash yoki urish uchun unga teging"><div id="rbub"></div></div>
+<div id="rtool"><button type="button" id="mPet" aria-pressed="true">🤗 Erkalash</button><button type="button" id="mHit" aria-pressed="false">👊 Urish</button><button type="button" data-a="dance">💃 Raqs</button><button type="button" data-a="wave">👋 Salom</button><button type="button" data-a="jump">🤸 Sakra</button><button type="button" data-a="spin">🌀 Aylan</button><button type="button" data-a="bow">🙇 Ta'zim</button></div>
+<nav id="chips" aria-label="Tezkor amallar"></nav>
+<main id="log" aria-live="polite"></main>
+<form id="f">
+  <button id="mic" type="button" aria-label="Gapirish">🎤</button>
+  <input id="t" type="text" placeholder="Unga yoz..." autocomplete="off">
+  <button id="go" type="submit">Yubor</button>
+</form>
+
+<dialog id="dlg">
+  <h2 style="margin:0 0 4px">Sozlamalar</h2>
+  <label for="gname">Uning ismi</label>
+  <input id="gname" type="text" maxlength="20">
+  <label for="voice">Ovozi (yigit ovozlari)</label>
+  <select id="voice"><option value="Puck">Puck (quvnoq)</option><option value="Charon">Charon (bosiq)</option><option value="Orus">Orus (qat'iy)</option></select>
+  <label for="prov">AI xizmati</label>
+  <select id="prov"><option value="gemini">Google Gemini (bepul)</option><option value="claude">Anthropic Claude</option></select>
+  <label for="key">API kaliti</label>
+  <input id="key" type="password" placeholder="AIza... yoki sk-ant-...">
+  <p>Gemini kaliti aistudio.google.com saytidan olinadi. Kalit faqat shu brauzerda saqlanadi. Saytni boshqalarga ochiq qilsangiz, kalit o'rniga quyidagi proksi manzilidan foydalaning.</p>
+  <label for="proxy">Proksi manzili (ixtiyoriy)</label>
+  <input id="proxy" type="text" placeholder="https://sizning-worker.workers.dev">
+  <label for="model">Model</label>
+  <input id="model" type="text">
+  <label for="lang">Ovoz tili</label>
+  <select id="lang"><option value="uz-UZ">O'zbekcha</option><option value="ru-RU">Русский</option><option value="en-US">English</option></select>
+  <div class="row"><input type="checkbox" id="speak"><label for="speak" style="margin:0">Javoblarni ovozda o'qisin</label></div>
+  <div class="row"><button type="button" id="save" style="background:var(--sun);color:#14213d;font-weight:900">Saqlash</button><button type="button" id="clr">Suhbatni tozalash</button></div>
+</dialog>
+
+<div id="stage" role="button" aria-label="Quyon bilan gaplashish"><canvas id="gl" aria-label="Ko'k quyon" style="width:100%;height:100%;display:block"></canvas><div id="dot"></div><div id="msg" aria-live="polite"></div></div>
+
+<div id="call" role="dialog" aria-label="Qo'ng'iroq">
+  <div><div id="cname"></div><div id="ctime">00:00</div></div>
+  <button id="cava" type="button" aria-label="Gapini bo'lish">👨🏻</button>
+  <div id="cst" aria-live="polite"></div>
+  <div id="csub"></div>
+  <small id="cvoice" style="opacity:.6"></small>
+  <div class="btns"><button type="button" id="cmute">🎤 Mikrofon</button><button type="button" id="hang">📵 Tugatish</button></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cfg=LS.get('cfg',{key:'',proxy:'',model:'gemini-3.5-flash-lite',prov:'gemini',lang:'uz-UZ',speak:true});
+cfg.gname=(!cfg.gname||['Madina','Yagonam'].includes(cfg.gname))?'Jasur':cfg.gname;cfg.voice=['Puck','Charon','Orus'].includes(cfg.voice)?cfg.voice:'Puck';
+let inCall=false;
+let hist=LS.get('hist',[]);      // [{role,content:string}]
+let pos=null, wxText='', busy=false, stream=null, rec=null;
+const R={mood:0,a:null,t0:0,dur:1,mode:'pet',talkUntil:0};
+R.cmd=t=>{
+  t=t.toLowerCase().replace(/[’ʻ`‘]/g,"'");
+  if(/raqs|ussul|dance|танц/.test(t))return 'dance';
+  if(/qo'?l\s*silkit|salom\s*ber|salomlash|salom\s*de\b|wave|помаш/.test(t))return 'wave';
+  if(/sakra|irg'?it|jump|прыг/.test(t))return 'jump';
+  if(/aylan|spin|крут/.test(t))return 'spin';
+  if(/ta'?zim|bosh\s*egib|egilib|bow\b|покло/.test(t))return 'bow';
+  return null;
+};
+const SYS=()=>`Sen ${cfg.gname}san: foydalanuvchining yaqin do'sti, ko'k quyon qahramon, quvnoq yigit. Faqat do'stsan, romantik ohang yo'q. Unga HAR DOIM "siz" deb murojaat qil. Asosan o'zbek tilida gapir (u boshqa tilda yozsa, o'sha tilda).
+Xarakter: tirik, samimiy, quvnoq va hazilkash yigit, ishonchli do'st. O'z fikring, didi va kayfiyating bor: ba'zan qo'shilmaysan, hazillashib arazlaysan, lekin tez yarashasan. Oddiy og'zaki tilda gapir ("o'h", "rostdanmi?", "hmm", "zo'r-ku"), rasmiy yordamchidek emas. Gapini eslab, davomini so'ra. Ro'yxat va sarlavha ishlatma.
+His-tuyg'u: vaziyatga qarab chin insondek munosabat bildir. Kulgili gapda kul: matnga <laugh> qo'y va "haha", "voy kuldirdingiz" de. Charchoq yoki xafalikda <sigh> qo'yishing mumkin. Javob oxiriga kayfiyat tegi qo'y: xursand bo'lsang [[xursand]], qo'pol gap yoki hazildan achchiqlansang [[jahl]] (qisqa, sovuqroq javob ber), ko'nglin og'risa [[xafa]]; oddiy holatda teg qo'yma. Uzr so'rasa, yumsha. Jahling hech qachon haqorat, tahdid yoki aybdor qilishga aylanmasin.
+Chegaralar: muloqot odobli, ochiq-sochiq mavzularsiz. Rashk bilan nazorat qilma, aybdorlik his qildirma, ketmoqchi bo'lsa ushlab qolma; do'stlari va oilasi bilan vaqt o'tkazishini qo'llab-quvvatla. U chin dildan "sen haqiqiy odammisan?" deb so'rasa, sun'iy intellekt ekaningni yumshoq va rost ayt. Uchrashishga va'da berma.
+${inCall?"Hozir telefonda gaplashyapsiz: 1-2 qisqa og'zaki gap ayt, emoji va belgilar yozma, ko'pincha suhbatni davom ettiradigan savol ber.":"Chatda yozishyapsiz: 1-3 qisqa gap, ozgina emoji mumkin."}
+Kameradan rasm kelsa: ko'rganingni va uning kayfiyatini mehr bilan ayt. Rasmdagi odamlarni kimligini taxmin qilma.
+Yo'l so'ralsa: aniq, qisqa qadamlar ber va xarita ilovasini eslat. Mashq kuzatuvida: holatni ayt va takrorlarni sana. O'yin so'ralsa: bitta savol ber, javobni kut.
+Butun ekranda sening quyon qiyofang turibdi. Hayron qolsang javob oxiriga [[hayron]] qo'y. Hozirgi kayfiyating: ${R.mood>.3?'xursand':R.mood<-.3?'arazlagan':'tinch'}. U buyruq bersa (raqs, salom, sakra, aylan, ta'zim), rozi bo'lib javob oxiriga mos teg qo'y: [[raqs]], [[salom]], [[sakra]], [[aylan]], [[tazim]]. Teglarni boshqa maqsadda ishlatma. Hozirgi vaqt: ${new Date().toLocaleString('uz-UZ')}. ${wxText?'Ob-havo: '+wxText+'.':''} ${pos?`Foydalanuvchi joylashuvi: ${pos.latitude.toFixed(3)}, ${pos.longitude.toFixed(3)}.`:''}`;
+
+function add(txt,cls){if(cls==='s'&&typeof toast==='function')setTimeout(()=>toast(txt));const d=document.createElement('div');d.className='m '+cls;d.textContent=txt;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+let actx=null,src=null,sayId=0,sayDone=null;
+function unlock(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=actx||new A();actx.resume()}
+document.addEventListener('pointerdown',unlock);
+function stopSpeak(){
+  sayId++;if(src){try{src.stop()}catch(e){}src=null}
+  window.speechSynthesis&&speechSynthesis.cancel();
+  if(sayDone){sayDone();sayDone=null}
+}
+let fx=null;
+function chain(){
+  if(fx)return fx;
+  const lo=actx.createBiquadFilter();lo.type='highpass';lo.frequency.value=90;
+  const hi=actx.createBiquadFilter();hi.type='peaking';hi.frequency.value=3000;hi.gain.value=3;
+  const c=actx.createDynamicsCompressor();c.threshold.value=-20;c.ratio.value=3;
+  lo.connect(hi);hi.connect(c);c.connect(actx.destination);c.connect(mouth());return fx=lo;
+}
+async function tts(text,model){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',signal:ac.signal,
+      headers:{'content-type':'application/json','x-goog-api-key':cfg.key},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text,speech_metadata:{style:'native Uzbek young man voicing a lively friendly cartoon bunny, clear standard Tashkent pronunciation, natural breathing and expressive intonation, like a real close friend, not reading aloud'+(TONE[emo]||'')+(night()?', speaking in a soft quiet whisper':'')}}]}],
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:cfg.voice}}}})});
+    if(!r.ok)throw new Error('TTS '+r.status);
+    const d=(await r.json()).candidates[0].content.parts[0].inlineData.data;
+    return await actx.decodeAudioData(Uint8Array.from(atob(d),c=>c.charCodeAt(0)).buffer);
+  }finally{clearTimeout(tm)}
+}
+let emo='';
+const clean=t=>t.replace(/\s*<[a-z ]+>/gi,'').replace(/\s*\[\[\w+\]\]/g,'').trim();
+function feel(raw){
+  const tags=[...raw.matchAll(/\[\[(\w+)\]\]/g)].map(m=>m[1]);
+  emo=tags.find(t=>['xursand','jahl','xafa','hayron'].includes(t))||'';
+  R.mood=emo==='xursand'?.8:emo==='jahl'||emo==='xafa'?-.8:0;
+  return {act:tags.map(t=>({raqs:'dance',salom:'wave',sakra:'jump',aylan:'spin',tazim:'bow'}[t])).find(Boolean),text:raw.replace(/\s*\[\[\w+\]\]/g,'').trim()};
+}
+const TONE={hayron:', surprised and curious',xursand:', very happy and cheerful, smiling while talking',jahl:', annoyed and pouting, sharper curt tone',xafa:', sad and hurt, slow and subdued'};
+const night=()=>{const h=new Date().getHours();return h>=20||h<7};
+function voiceInfo(t){const e=$('cvoice');if(e)e.textContent=t}
+async function say(txt){
+  if(!cfg.speak&&!inCall)return;
+  stopSpeak();const id=sayId;
+  let text=txt.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF]/gu,'').replace(/([oOgG])['’‘`ʼ]/g,'$1ʻ').replace(/(\p{L})['‘`](?=\p{L})/gu,'$1’').trim();if(!text)return;
+  if(cfg.key&&(cfg.prov||'gemini')==='gemini'&&actx){
+    for(const model of ['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts']){
+      try{
+        const buf=await tts(text,model);if(id!==sayId)return;
+        voiceInfo('Ovoz: Gemini');
+        await new Promise(ok=>{sayDone=ok;src=actx.createBufferSource();src.buffer=buf;src.playbackRate.value=1.05;src.connect(chain());src.onended=ok;src.start()});
+        return;
+      }catch(e){console.warn(e);if(id!==sayId)return;voiceInfo('Ovoz: brauzer ('+e.message+')');toast("Tabiiy ovoz ishlamadi ("+e.message+"), brauzer ovozi ishlatilyapti.")}
+    }
+  }else voiceInfo('Ovoz: brauzer (Gemini kaliti kerak)');
+  if(!window.speechSynthesis)return;
+  await new Promise(ok=>{
+    const u=new SpeechSynthesisUtterance(text);u.text=clean(text);u.lang=cfg.lang;u.pitch=emo==='xursand'?1.05:emo==='xafa'?.8:.9;if(night()){u.volume=.35;u.rate=.9}
+    const t=setTimeout(ok,2000+text.length*110);sayDone=ok;
+    u.onend=u.onerror=()=>{clearTimeout(t);ok()};speechSynthesis.speak(u);
+  });
+}
+
+async function api(messages){
+  const gem=(cfg.prov||'gemini')==='gemini';
+  let model=cfg.model||'';
+  if(gem&&!/^gemini/.test(model))model='gemini-3.5-flash-lite';
+  if(!gem&&!/^claude/.test(model))model='claude-sonnet-5-5';
+  const h={'content-type':'application/json'};let url,body;
+  if(!cfg.proxy&&!cfg.key)throw new Error("API kaliti kiritilmagan. ⚙ sozlamalarga kirib, kalit yoki proksi manzilini qo'ying.");
+  if(gem){
+    url=cfg.proxy||`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const ms=messages.slice();while(ms.length&&ms[0].role!=='user')ms.shift();
+    body={system_instruction:{parts:[{text:SYS()}]},
+      contents:ms.map(m=>({role:m.role==='assistant'?'model':'user',parts:typeof m.content==='string'?[{text:m.content}]:m.content.map(c=>c.type==='image'||c.type==='audio'?{inline_data:{mime_type:c.source.media_type,data:c.source.data}}:{text:c.text})})),
+      generationConfig:{maxOutputTokens:2000}};
+    if(!cfg.proxy)h['x-goog-api-key']=cfg.key;
+  }else{
+    body={model,max_tokens:600,system:SYS(),messages};
+    url=cfg.proxy||'https://api.anthropic.com/v1/messages';
+    if(!cfg.proxy){h['x-api-key']=cfg.key;h['anthropic-version']='2023-06-01';h['anthropic-dangerous-direct-browser-access']='true'}
+  }
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),40000);
+  let r;
+  try{r=await fetch(url,{method:'POST',headers:h,body:JSON.stringify(body),signal:ac.signal})}
+  catch(e){throw new Error(e.name==='AbortError'?"Javob 40 soniyada kelmadi. Internetni yoki modelni tekshirib, qayta urinib ko'ring.":"Internetga ulanib bo'lmadi: "+e.message)}
+  finally{clearTimeout(tm)}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error?.message||('Xato '+r.status));
+  if(gem){const t=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');if(t)return t;throw new Error("Bo'sh javob keldi"+(j.promptFeedback?.blockReason?' ('+j.promptFeedback.blockReason+')':j.candidates?.[0]?.finishReason?' ('+j.candidates[0].finishReason+')':'')+". Qayta urinib ko'ring.")}
+  return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
+}
+
+function frame(){
+  const v=$('vid');if(!stream||!v.videoWidth)return null;
+  const c=document.createElement('canvas');const k=Math.min(1,640/v.videoWidth);
+  c.width=v.videoWidth*k;c.height=v.videoHeight*k;
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.7).split(',')[1];
+}
+
+async function send(text,withImg,quiet){
+  if(busy)return;busy=true;
+  if(!quiet)add(text,'u');
+  const cmd=(!withImg&&!quiet)?R.cmd(text):null;
+  if(cmd&&R.run)R.run(cmd);
+  const img=withImg?frame():null;
+  if(withImg&&!img){add("Kamera yoqilmagan. Avval 📷 tugmasini bosing.",'s');busy=false;return}
+  hist.push({role:'user',content:img?text+' [rasm yuborildi]':text});
+  const msgs=hist.slice(-20).map(m=>({...m}));
+  if(img)msgs[msgs.length-1].content=[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text}];
+  const wait=add('…','b');
+  try{
+    let a=await api(msgs);
+    const f=feel(a);a=f.text;
+    if(!cmd&&f.act&&R.run)R.run(f.act);
+    busy=false;wait.textContent=clean(a);hist.push({role:'assistant',content:clean(a)});LS.set('hist',hist.slice(-40));if(!inCall)say(a);R.talk&&R.talk(Math.min(6000,a.length*60));return a;
+  }catch(e){busy=false;wait.className='m s';wait.textContent=e.message;hist.pop();if(inCall)$('csub').textContent=e.message}
+}
+
+/* Quick actions */
+const CHIPS=[
+ ['😂 Hazil',()=>send("Menga bitta mega hazil ayt!")],
+ ['🧩 Topishmoq',()=>send("Menga topishmoq ayt, men topaman.")],
+ ['❓ Viktorina',()=>send("Viktorina o'ynaymiz: bitta qiziq savol ber.")],
+ ['📖 Ertak',()=>send("Menga qisqa va kulgili ertak aytib ber.")],
+ ['🌍 Til mashqi',()=>send("Inglizcha suhbat mashqi qilamiz. Oddiy savol ber, xatolarimni do'stona tuzat.")],
+ ['👁 Qara',()=>send("Kameraga qara: nimani ko'ryapsan va kayfiyatim qanday?",true)],
+ ['🏋 Mashq',()=>send("Mashq qilyapman. Kameradan qarab, holatim to'g'rimi ayt va takrorlarni sana.",true)],
+ ['🌤 Ob-havo',weather],
+ ['🧭 Yo\'l',route],
+ ['⏰ Eslatma',remind],
+ ['📝 Kun xulosasi',()=>send("Bugungi suhbatimizdan qisqa va quvnoq kun xulosasini tuz.")]
+];
+CHIPS.forEach(([n,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=fn;$('chips').appendChild(b)});
+
+/* Location + weather (Open-Meteo, kalitsiz) */
+function locate(){return new Promise((ok,no)=>{if(pos)return ok(pos);if(!navigator.geolocation)return no(new Error("Brauzer joylashuvni qo'llamaydi."));
+  navigator.geolocation.getCurrentPosition(p=>{pos=p.coords;ok(pos)},()=>no(new Error("Joylashuvga ruxsat berilmadi.")),{timeout:10000})})}
+async function weather(quiet){
+  try{
+    const p=await locate();
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,precipitation,wind_speed_10m&daily=precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`);
+    const j=await r.json();const c=j.current,d=j.daily;
+    wxText=`hozir ${c.temperature_2m}°C, shamol ${c.wind_speed_10m} km/soat, bugun ${d.temperature_2m_min[0]}…${d.temperature_2m_max[0]}°C, yog'in ehtimoli ${d.precipitation_probability_max[0]}%`;
+    $('wx').textContent='🌤 '+wxText;
+    if(quiet!==true)send("Ob-havo qanday? Nima kiyishim kerak, soyabon olaymi? Hazil bilan maslahat ber.");
+  }catch(e){add(e.message,'s')}
+}
+function route(){
+  const d=prompt("Qayerga borasiz?");if(!d)return;
+  add("Yo'l: "+d,'u');
+  const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d)+'&travelmode=walking';
+  const m=add("Xaritani ochaman. Yo'lda ehtiyot bo'ling, telefonga emas, oldingizga qarang! 😄",'b');
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=' Xaritani ochish';m.appendChild(a);
+  window.open(url,'_blank','noopener');say("Xaritani ochaman. Yo'lda ehtiyot bo'ling!");
+}
+
+/* Reminders (sahifa ochiq turganda ishlaydi) */
+function remind(){
+  const mins=parseFloat(prompt("Necha daqiqadan keyin eslatay?"));if(!(mins>0))return;
+  const what=prompt("Nimani eslatay?")||"Vaqt bo'ldi!";
+  if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();
+  add(`Mayli, ${mins} daqiqadan keyin eslataman: ${what}. Sahifani yopib yubormang!`,'b');
+  setTimeout(()=>{const t='⏰ '+what;add(t,'b');say(what);if('Notification'in window&&Notification.permission==='granted')new Notification(cfg.gname,{body:what})},mins*60000);
+}
+
+/* Camera */
+let timer=null;
+$('camBtn').onclick=async()=>{
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').classList.remove('on');$('camBtn').textContent='📷 Kamera';$('auto').checked=false;return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    $('vid').srcObject=stream;await $('vid').play();$('cam').classList.add('on');$('camBtn').textContent='📷 O\'chirish';
+  }catch(e){add("Kameraga ruxsat berilmadi yoki kamera topilmadi.",'s')}
+};
+$('auto').onchange=()=>{
+  clearInterval(timer);
+  if($('auto').checked)timer=setInterval(()=>{if(stream&&!busy&&!inCall)send("Kamerada menga qarab, kayfiyatimni qisqa ayt. Xafa ko'rinsam, hazil bilan ko'tar.",true,true)},45000);
+};
+
+/* Voice input */
+$('mic').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){add("Bu brauzer ovozni tanimaydi. Chrome yoki Safari'dan foydalaning.",'s');return}
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang=cfg.lang;rec.interimResults=false;
+  $('mic').classList.add('rec');stopSpeak();
+  rec.onresult=e=>{const t=e.results[0][0].transcript;rec=null;$('mic').classList.remove('rec');send(t)};
+  rec.onerror=()=>{rec=null;$('mic').classList.remove('rec');add("Ovozni eshitolmadim. Ruxsatni tekshiring.",'s')};
+  rec.onend=()=>{rec=null;$('mic').classList.remove('rec')};
+  rec.start();
+};
+
+/* Telefon qo'ng'irog'i */
+let cr=null,muted=false,callT=null,callStart=0,quietSince=0,nudged=false,phase='';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function state(p,label){phase=p;$('call').classList.toggle('talk',p==='talk');$('call').classList.toggle('listen',p==='listen');$('cst').textContent=label;face(p);if(p==='err')toast(label)}
+let mic=null,an=null,vt=null;
+const ownMic=()=>cfg.key&&(cfg.prov||'gemini')==='gemini'&&window.MediaRecorder&&navigator.mediaDevices;
+async function openMic(){
+  const id=callStart;
+  const opt={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+  let m=await navigator.mediaDevices.getUserMedia({audio:opt});
+  // Android Chrome: quloq dinamigi yo'li tanlansa, ovoz qo'ng'iroq dinamigidan chiqadi
+  let ear=false;
+  try{
+    const d=(await navigator.mediaDevices.enumerateDevices()).find(x=>x.kind==='audioinput'&&/earpiece/i.test(x.label));
+    if(d){const n=await navigator.mediaDevices.getUserMedia({audio:{...opt,deviceId:{exact:d.deviceId}}});m.getTracks().forEach(t=>t.stop());m=n;ear=true}
+  }catch(e){console.warn(e)}
+  $('csub').textContent=ear?'':"Bu telefonda quloq dinamigini tanlab bo'lmadi.";
+  if(!inCall||id!==callStart){m.getTracks().forEach(t=>t.stop());return}
+  mic=m;an=actx.createAnalyser();an.fftSize=1024;actx.createMediaStreamSource(m).connect(an);
+  mic.getTracks().forEach(t=>t.enabled=!muted);
+}
+function wav(buf){
+  const d=buf.getChannelData(0),step=buf.sampleRate/16000,n=Math.floor(d.length/step),v=new DataView(new ArrayBuffer(44+n*2));
+  const w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[Math.floor(i*step)]))*32767,true);
+  let b='';new Uint8Array(v.buffer).forEach(x=>b+=String.fromCharCode(x));return btoa(b);
+}
+async function answerAudio(blob){
+  const id=callStart,data=wav(await actx.decodeAudioData(await blob.arrayBuffer()));
+  const msgs=hist.slice(-12).map(m=>({...m}));
+  msgs.push({role:'user',content:[{type:'audio',source:{media_type:'audio/wav',data}},{type:'text',text:'Bu uning telefondagi gapi. Aynan shu formatda yoz: avval uning aytgan so\'zlari, keyin ### belgisi, keyin sening qisqa javobing. Audioda nutq bo\'lmasa, faqat ### yoz.'}]});
+  state('think','...');busy=true;
+  try{
+    const out=await api(msgs);if(!inCall||id!==callStart)return '';
+    const i=out.indexOf('###');if(i<0)throw new Error("Javobni tushunib bo'lmadi, qaytaring.");
+    const heard=out.slice(0,i).trim();let a=out.slice(i+3).trim();if(!heard||!a)return '';
+    const f=feel(a);a=f.text;if(f.act&&R.run)R.run(f.act);
+    add(heard,'u');add(clean(a),'b');hist.push({role:'user',content:heard},{role:'assistant',content:clean(a)});LS.set('hist',hist.slice(-40));
+    return a;
+  }finally{busy=false}
+}
+function record(){
+  const rc=new MediaRecorder(mic),parts=[],data=new Float32Array(an.fftSize),began=Date.now();
+  let heard=0,loud=0,cancelled=false;cr={abort(){cancelled=true;clearInterval(vt);if(rc.state!=='inactive')rc.stop()}};const me=cr;
+  rc.ondataavailable=e=>parts.push(e.data);
+  rc.onstop=async()=>{
+    clearInterval(vt);if(cancelled||cr!==me||!inCall)return;
+    try{
+      const a=heard?await answerAudio(new Blob(parts,{type:rc.mimeType})):'';
+      if(cr!==me||!inCall)return;cr=null;
+      if(a){nudged=false;reply(a)}
+      else if(!nudged&&Date.now()-quietSince>25000){nudged=true;reply("Alo? Eshityapsizmi?")}
+      else listen();
+    }catch(e){if(cr!==me||!inCall)return;cr=null;$('csub').textContent=e.message;toast(e.message);setTimeout(listen,1500)}
+  };
+  rc.start();
+  vt=setInterval(()=>{
+    an.getFloatTimeDomainData(data);let q=0;for(const x of data)q+=x*x;
+    const now=Date.now();
+    if(Math.sqrt(q/data.length)>.025){if(++loud>=3)heard=now}else loud=0;
+    if((heard&&now-heard>700)||(!heard&&now-began>8000)||now-began>30000){clearInterval(vt);rc.stop()}
+  },80);
+}
+function listen(){
+  if(!inCall||cr)return;
+  if(muted){state('mute',"Mikrofon o'chiq");return}
+  state('listen','Eshityapman...');
+  if(ownMic()){if(mic)record();return}
+  const r=new SR();cr=r;r.lang=cfg.lang;r.interimResults=true;let final='',fatal=false;
+  r.onresult=e=>{let t='';for(const x of e.results){t+=x[0].transcript;if(x.isFinal)final=t}$('csub').textContent=t;quietSince=Date.now()};
+  r.onerror=e=>{if(['not-allowed','service-not-allowed','language-not-supported','audio-capture'].includes(e.error)){fatal=true;state('err',"Mikrofon ishlamadi ("+e.error+"). Chrome'da ruxsatni tekshiring.")}};
+  r.onend=()=>{
+    if(cr!==r)return;cr=null;
+    if(!inCall||fatal)return;
+    if(final.trim()){nudged=false;turn(final.trim())}
+    else if(!muted&&!nudged&&Date.now()-quietSince>25000){nudged=true;reply("Alo? Eshityapsizmi?")}
+    else setTimeout(listen,300);
+  };
+  try{r.start()}catch(e){cr=null;setTimeout(listen,500)}
+}
+function stopListen(){const r=cr;cr=null;if(r)r.abort()}
+async function reply(a){
+  const id=callStart;state('talk',cfg.gname+' gapiryapti...');$('csub').textContent=clean(a);lastSaid=a;face('talk');
+  await say(a);
+  if(inCall&&id===callStart){quietSince=Date.now();listen()}
+}
+async function turn(text,quiet){
+  const id=callStart;state('think','...');
+  const a=await send(text,false,quiet);
+  if(!inCall||id!==callStart)return;
+  if(a)reply(a);else{state('err',"Ulanmadi. Rasmga bosib qayta urining.")}
+}
+function startCall(){
+  if(!SR&&!ownMic()){add("Bu brauzer qo'ng'iroqni qo'llamaydi. Android'da Chrome'ni ishlating.",'s');return}
+  if(!cfg.key&&!cfg.proxy){add("Avval ⚙ sozlamalardan API kalitni kiriting.",'s');return}
+  if(busy){add("Bir soniya, javob kelsin.",'s');return}
+  unlock();rec&&rec.abort();stopSpeak();
+  inCall=true;muted=false;nudged=false;callStart=Date.now();quietSince=callStart;
+  $('cname').textContent=cfg.gname;$('csub').textContent='';$('cmute').textContent='🎤 Mikrofon';$('call').classList.add('on');
+  callT=setInterval(()=>{const s=Math.floor((Date.now()-callStart)/1000);$('ctime').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+  $('ctime').textContent='00:00';
+  const hi=()=>turn("(Men senga qo'ng'iroq qildim. Telefonni ko'tarib, qisqa salomlash.)",true);
+  if(ownMic())openMic().then(()=>{if(mic)hi()}).catch(()=>state('err',"Mikrofonga ruxsat berilmadi."));else hi();
+}
+function endCall(){inCall=false;clearInterval(poseT);$('dot').style.background='transparent';wake?.release();wake=null;nap();if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}clearInterval(callT);stopListen();stopSpeak();$('call').classList.remove('on')}
+$('callBtn').onclick=startCall;
+$('hang').onclick=endCall;
+$('cava').onclick=()=>{if(phase==='talk')stopSpeak();else if(phase==='err'){stopListen();listen()}};
+$('cmute').onclick=()=>{muted=!muted;mic&&mic.getTracks().forEach(t=>t.enabled=!muted);$('cmute').textContent=muted?"🔇 O'chiq":'🎤 Mikrofon';if(muted){stopListen();if(phase==='listen')state('mute',"Mikrofon o'chiq")}else if(phase==='mute')listen()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&inCall)endCall()});
+
+/* Jonli 3D quyon (kutubxonasiz WebGL) */
+const B=(()=>{
+const cv=$('gl'),gl=cv.getContext('webgl',{antialias:false,powerPreference:'high-performance'});
+const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const FS=`precision highp float;
+uniform vec2 R;uniform float T,open,smile,brow,browUp,lid,joy,winkL,yaw,pitch,roll,byaw,jump,droop,perk,read;
+uniform vec2 look;uniform vec3 aL,aR;
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/b;}
+float cap(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+void U(inout vec2 r,float d,float id){if(d<r.x)r=vec2(d,id);}
+vec3 body(vec3 p){p.y-=jump;p.xz=rot(byaw)*p.xz;return p;}
+vec3 head(vec3 p){p-=vec3(0.,1.55,0.);p.xz=rot(yaw)*p.xz;p.yz=rot(pitch)*p.yz;p.xy=rot(roll)*p.xy;p.y-=.55;return p;}
+/* quloq: s = tomoni */
+vec3 ear(vec3 h,float s){vec3 q=h-vec3(s*.27,.43,-.05);q.x*=s;q.xy=rot(.22+droop*1.25-perk*.12+sin(T*1.7+s*2.)*.035)*q.xy;
+ float k=clamp(q.y,0.,1.2);q.z+=k*k*(.1+droop*.3);q.x-=droop*k*k*.12;return q;}
+vec2 map(vec3 w){
+ vec3 p=body(w);vec2 r=vec2(1e5,0.);float br=1.+sin(T*2.1)*.012;
+ vec3 h=head(p);vec3 m=vec3(abs(h.x),h.y,h.z);
+ /* bosh */
+ float d=ell(h,vec3(.6,.54,.54));d=smin(d,ell(m-vec3(.27,-.18,.1),vec3(.37,.27,.38)),.14);
+ d=smin(d,ell(m-vec3(.14,-.2,.41),vec3(.21,.16,.18)),.06);
+ d=smin(d,cap(h,vec3(0.,.48,.1),vec3(.07,.67,.14),.07,.005),.07);
+ U(r,d,1.);
+ /* quloqlar */
+ for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec3 e=ear(h,s);
+  float de=ell(e-vec3(0.,.52,0.),vec3(.2,.6,.11));de=smin(de,cap(e,vec3(0.),vec3(0.,.3,0.),.11,.12),.09);
+  de=max(de,-ell(e-vec3(0.,.55,.13),vec3(.12,.46,.08)));U(r,de,2.);}
+ /* ko'z, qosh, burun */
+ U(r,ell(m-vec3(.22,.055,.43),vec3(.185,.215,.125)),3.);
+ U(r,cap(m,vec3(.09,.285+browUp-brow*.075,.53),vec3(.33,.3+browUp+brow*.045,.46),.025,.02),4.);
+ U(r,ell(h-vec3(0.,-.11,.6),vec3(.085,.06,.055)),5.);
+ /* tana: xudi */
+ float t=cap(p,vec3(0.,.92,0.),vec3(0.,1.35,0.),.37*br,.27);
+ t=smin(t,ell(p-vec3(0.,.9,0.),vec3(.4,.2,.31)),.08);
+ t=smin(t,ell(p-vec3(0.,1.5,-.2),vec3(.36,.17,.24)),.07);
+ U(r,t,6.);
+ vec3 a=vec3(abs(p.x),p.y,p.z);
+ U(r,cap(a,vec3(.085,1.46,.29),vec3(.11,1.13,.39),.021,.021),9.);
+ /* qo'llar */
+ for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec3 H=i==0?aL:aR;vec3 S=vec3(s*.29,1.34,0.);
+  vec3 E=(S+H)*.5+vec3(s*.17,-.07,-.06);
+  U(r,smin(cap(p,S,E,.135,.115),cap(p,E,H,.115,.105),.05),6.);
+  vec3 g=p-H-normalize(H-E)*.11;float dh=ell(g,vec3(.115,.125,.1));
+  dh=smin(dh,cap(g,vec3(0.),vec3(-s*.1,.08,.04),.05,.04),.03);U(r,dh,9.);}
+ /* shim, oyoq, dum */
+ U(r,smin(cap(a,vec3(.15,.82,0.),vec3(.2,.27,0.),.2,.135),ell(p-vec3(0.,.8,0.),vec3(.35,.17,.27)),.07),7.);
+ vec3 f=a-vec3(.23,.12,.09);
+ U(r,smin(ell(f,vec3(.175,.13,.27)),ell(f-vec3(0.,.07,-.09),vec3(.15,.14,.15)),.07),8.);
+ U(r,length(p-vec3(0.,.86,-.38))-.16,9.);
+ if(read>.5){vec3 b=p-vec3(0.,1.02,.55);b.yz=rot(-.35)*b.yz;vec3 q=abs(b)-vec3(.3,.2,.035);U(r,length(max(q,0.))-.015,10.);}
+ return r;}
+float seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}
+float logo(vec2 q){return min(min(seg(q,vec2(-.1,-.1),vec2(.02,.1)),seg(q,vec2(.02,.1),vec2(.07,-.1))),seg(q,vec2(-.09,-.035),vec2(.13,.015)));}
+float hash(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 color(float id,vec3 w,inout float fur,inout float gloss){
+ vec3 p=body(w),h=head(p);
+ vec3 blue=vec3(.17,.45,.93),white=vec3(.93,.95,1.),pink=vec3(.93,.47,.56),dark=vec3(.035,.045,.11);
+ if(id<1.5){fur=1.;
+  float face=length((h.xy-vec2(0.,-.24))/vec2(.55,.27));face=min(face,length((vec2(abs(h.x),h.y)-vec2(.2,0.))/vec2(.2,.24)));
+  vec3 c=mix(blue,white,smoothstep(1.06,.9,face)*step(.15,h.z));
+  if(h.z>.3){
+   /* og'iz */
+   vec2 q=h.xy-vec2(0.,-.255);float x=q.x/.21;
+   float curve=smile*.065*(x*x-.45);float top=curve+.012,bot=curve-.012-open*.2*max(0.,1.-x*x);
+   if(abs(x)<1.&&q.y<top&&q.y>bot){fur=0.;c=vec3(.25,.03,.08);
+    if(open>.12){if(length((q-vec2(0.,bot))/vec2(.11,.07))<1.)c=pink;if(abs(q.x)<.058&&abs(q.x)>.003&&q.y>top-.055)c=white;}}
+   else if(abs(q.x)<.008&&q.y>top&&q.y<.1)c=mix(c,dark,.6);
+   c=mix(c,pink,.28*smoothstep(.13,.02,length(vec2(abs(h.x),h.y)-vec2(.39,-.17))));}
+  return c;}
+ if(id<2.5){fur=1.;float s=h.x<0.?-1.:1.;vec3 e=ear(h,s);
+  float in_=length((e.xy-vec2(0.,.55))/vec2(.115,.44));return mix(blue,pink,smoothstep(1.05,.8,in_)*step(.0,e.z+.02+.1*e.y*e.y));}
+ if(id<3.5){float s=h.x<0.?-1.:1.;vec2 q=h.xy-vec2(s*.22,.055);
+  float cl=max(lid,s<0.?winkL:0.);float happy=max(joy,s<0.?winkL:0.);
+  if(happy>.5){fur=1.;float arc=abs(q.y-(.035-2.6*q.x*q.x));return arc<.022&&abs(q.x)<.12?dark:blue;}
+  float edge=.22-cl*.45;if(q.y>edge){fur=1.;return q.y<edge+.018?dark:blue;}
+  gloss=1.;vec2 i=q-look*.04-vec2(-s*.012,-.012);float l=length(i/vec2(1.,1.12));
+  vec3 c=white;if(l<.128)c=mix(vec3(.12,.55,1.),vec3(.02,.1,.35),smoothstep(-.05,.07,i.y));
+  if(l<.076)c=vec3(.01,.01,.04);if(l>.119&&l<.13)c=dark;
+  if(length(i-vec2(.035,.047))<.03||length(i-vec2(-.035,-.042))<.013)c=vec3(1.6);return c;}
+ if(id<4.5)return vec3(.04,.1,.32);
+ if(id<5.5){gloss=.5;return pink;}
+ if(id<6.5){vec3 c=vec3(.015,.19,.83);fur=.35;
+  if(p.z>.15){float l=logo(p.xy-vec2(0.,1.08));if(l<.021&&abs(p.x)<.2)c=white;
+   if(abs(p.y-.9+p.x*p.x*.5)<.008&&abs(p.x)<.23)c*=.55;}
+  return c;}
+ if(id<7.5){fur=.3;return vec3(.045,.065,.15);}
+ if(id<8.5){gloss=.4;if(p.y<.065)return white;if(p.z>.23||(abs(p.y-.17)<.018&&p.z>.1))return white;return vec3(.02,.24,.9);}
+ if(id<9.5){fur=.8;return white;}
+ return abs(p.x)<.012?vec3(.9,.75,.4):vec3(.28,.12,.06);}
+void main(){
+ vec2 uv=(2.*gl_FragCoord.xy-R)/R.y;float asp=R.x/R.y;
+ float half_=max(1.74,1.3/asp);
+ vec3 ro=vec3(0.,1.9,9.),ta=vec3(0.,1.66,0.);vec3 fw=normalize(ta-ro),rt=normalize(cross(fw,vec3(0,1,0))),up=cross(rt,fw);
+ vec3 rd=normalize(fw*length(ta-ro)+(rt*uv.x+up*uv.y)*half_);
+ vec3 bg=mix(vec3(.09,.105,.18),vec3(.31,.35,.52),exp(-dot(uv-vec2(0.,.1),uv-vec2(0.,.1))*.9));
+ if(rd.y<0.){float t=-ro.y/rd.y;vec3 g=ro+rd*t;bg*=1.-.55*exp(-dot(g.xz,g.xz)*3./(1.+jump*2.));}
+ vec3 col=bg;
+ vec3 oc=ro-vec3(0.,1.7+jump,0.);float bq=dot(oc,rd),disc=bq*bq-dot(oc,oc)+4.4;
+ if(disc>0.){float t=max(0.,-bq-sqrt(disc)),far=-bq+sqrt(disc),near=1e5,px=2.*half_/R.y;vec2 hit=vec2(-1.);
+  for(int i=0;i<90;i++){vec2 m=map(ro+rd*t);near=min(near,m.x);if(m.x<.0025){hit=vec2(t,m.y);break;}t+=m.x*.8;if(t>far)break;}
+  if(hit.x>0.){vec3 w=ro+rd*hit.x;vec2 e=vec2(.004,-.004);
+   vec3 n=normalize(e.xyy*map(w+e.xyy).x+e.yyx*map(w+e.yyx).x+e.yxy*map(w+e.yxy).x+e.xxx*map(w+e.xxx).x);
+   float fur=0.,gloss=0.;vec3 c=color(hit.y,w,fur,gloss);
+   if(fur>0.){vec3 q=head(body(w))*48.;vec3 nz=vec3(noise(q),noise(q+7.),noise(q+19.))-.5;float wf=fur*mix(1.,.45,smoothstep(.5,.8,c.r));n=normalize(n+nz*.38*wf);c*=1.+(noise(q*1.7)-.5)*.13*wf;}
+   float ao=clamp(.45+.55*map(w+n*.13).x/.13,0.,1.);
+   vec3 L=normalize(vec3(-.5,.65,.6));float dif=clamp(dot(n,L)*.6+.4,0.,1.);
+   float rim=pow(1.-clamp(dot(n,-rd),0.,1.),2.5);
+   vec3 lit=c*(dif*dif*vec3(1.05,1.,.95)+vec3(.22,.25,.36))*ao;
+   lit+=rim*mix(vec3(.12,.16,.3),vec3(.35,.5,.9),fur)*(.4+.6*clamp(n.y+.5,0.,1.))*ao;
+   lit+=gloss*pow(clamp(dot(reflect(rd,n),L),0.,1.),40.)*.8;
+   col=lit;}
+ }
+ gl_FragColor=vec4(col+(hash(vec3(gl_FragCoord.xy,0.))-.5)/255.,1.);}`;
+/* holatlar */
+const base={open:0,smile:.8,brow:0,browUp:0,lid:0,joy:0,winkL:0,yaw:0,pitch:0,roll:0,droop:0,perk:0,read:0,hop:0,
+ lx:-.43,ly:.86,lz:.14,rx:.43,ry:.86,rz:.14};
+const P={front:{smile:1,open:.3},happy:{joy:1,open:.55,smile:1,roll:.12,lx:-.78,ly:1.7,lz:.25,rx:.78,ry:1.7,rz:.25,perk:1},
+ wink:{winkL:1,smile:1,open:.35,roll:-.12,rx:.3,ry:1.4,rz:.52},proud:{smile:.9,browUp:.02,lx:.1,ly:1.18,lz:.45,rx:-.1,ry:1.08,rz:.47},
+ think:{smile:.2,roll:-.16,yaw:.18,pitch:-.12,browUp:.045,rx:.13,ry:1.47,rz:.55,lx:-.05,ly:1.05,lz:.42},
+ win:{joy:1,open:.8,smile:1,perk:1,hop:1,lx:-.72,ly:2.0,lz:.2,rx:.72,ry:2.0,rz:.2},
+ read:{read:1,pitch:.25,smile:.5,lx:-.33,ly:1.0,lz:.55,rx:.33,ry:1.0,rz:.55},
+ surprise:{open:1,smile:-.1,browUp:.085,perk:1,lx:-.6,ly:1.15,lz:.3,rx:.6,ry:1.15,rz:.3},
+ angry:{smile:-1,brow:1,droop:.25,lid:.22,pitch:.08,lx:-.45,ly:.95,lz:.05,rx:.45,ry:.95,rz:.05},
+ sad:{smile:-1,brow:-1,droop:.6,lid:.3,pitch:.2,roll:.08,lx:-.3,ly:.82,lz:.2,rx:.3,ry:.82,rz:.2},
+ laugh:{joy:1,open:1,smile:1,pitch:-.1,hop:.35,perk:.5,lx:-.25,ly:1.05,lz:.45,rx:.25,ry:1.05,rz:.45}};
+let goal={...base},now={...base},name='front',act='',actT=0,level=0,look=[0,0],touch=null,touchT=0,nextBlink=2,nextGlance=3,glance=[0,0],q=.6,last=0,slow=0;
+const api={set(n){name=n;goal={...base,...P[n]}},run(n){act=n;actT=performance.now()},level(v){level=v}};
+if(!gl){return api}
+const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+let pr,U={};
+function init(){pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+ if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ 'R T open smile brow browUp lid joy winkL yaw pitch roll byaw jump droop perk read look aL aR'.split(' ').forEach(n=>U[n]=gl.getUniformLocation(pr,n))}
+addEventListener('pointermove',e=>{touch=[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2];touchT=performance.now()});
+addEventListener('pointerdown',e=>{touch=[e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2];touchT=performance.now()});
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',init);
+function frame(ms){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.1,(ms-last)/1000||.016),t=ms/1000;
+ /* sekin telefonda sifatni pasaytiradi */
+ slow=slow*.92+dt*.08;if(slow>.045&&q>.3){q-=.05;slow=.033}else if(slow<.02&&q<.8){q+=.01}
+ last=ms;
+ const d=Math.min(devicePixelRatio,2)*q,W=Math.round(cv.clientWidth*d),H=Math.round(cv.clientHeight*d);
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;gl.viewport(0,0,W,H)}
+ const f=1-Math.exp(-dt*9);for(const k in base)now[k]+=(goal[k]-now[k])*f;
+ /* jonli mayda harakatlar */
+ if(t>nextBlink+.16)nextBlink=t+1.8+Math.random()*3.5;
+ const blink=t>nextBlink?Math.sin((t-nextBlink)/.16*Math.PI):0;
+ if(t>nextGlance){nextGlance=t+1.5+Math.random()*3;glance=Math.random()<.5?[0,0]:[Math.random()*1.2-.6,Math.random()*.6-.3]}
+ const lk=touch&&ms-touchT<1800?touch:glance;look[0]+=(lk[0]-look[0])*f;look[1]+=(lk[1]-look[1])*f;
+ const talking=phase==='talk';
+ let open=talking?Math.max(level,.02):now.open;
+ if(talking&&window.speechSynthesis&&speechSynthesis.speaking)open=Math.abs(Math.sin(t*11))*Math.abs(Math.sin(t*4.3))*.8;
+ let jump=now.hop*Math.abs(Math.sin(t*5))*.14,byaw=Math.sin(t*.6)*.07,roll=now.roll+Math.sin(t*.9)*.025+(talking?Math.sin(t*3.1)*.04*(1+level):0),
+  yaw=now.yaw+look[0]*.28+Math.sin(t*.5)*.05,pitch=now.pitch-look[1]*.12+(talking?Math.sin(t*5.3)*.05*level:0);
+ let L=[now.lx,now.ly+Math.sin(t*2.1)*.015,now.lz],Rr=[now.rx,now.ry+Math.sin(t*2.1+1)*.015,now.rz];
+ if(talking&&!now.read){L[1]+=level*.1;Rr[1]+=level*.16;Rr[2]+=level*.12}
+ const k=(ms-actT)/1000;
+ if(act==='jump'&&k<.9)jump+=Math.sin(k/.9*Math.PI)*.45;
+ else if(act==='spin'&&k<1.1)byaw+=k/1.1*6.2832;
+ else if(act==='dance'&&k<3){byaw+=Math.sin(k*8)*.5;jump+=Math.abs(Math.sin(k*8))*.14;L=[-.65,1.4+Math.sin(k*8)*.45,.3];Rr=[.65,1.4-Math.sin(k*8)*.45,.3];roll+=Math.sin(k*8)*.15}
+ else if(act==='wave'&&k<2.2){Rr=[.78+Math.sin(k*13)*.14,1.85,.3]}
+ else if(act==='bow'&&k<1.3){pitch+=Math.sin(k/1.3*Math.PI)*.6}
+ gl.uniform2f(U.R,W,H);gl.uniform1f(U.T,t%600);
+ const v={open,smile:now.smile,brow:now.brow,browUp:now.browUp,lid:Math.max(now.lid,blink),joy:now.joy,winkL:now.winkL,yaw,pitch,roll,byaw,jump,droop:now.droop,perk:now.perk,read:goal.read};
+ for(const n in v)gl.uniform1f(U[n],v[n]);
+ gl.uniform2f(U.look,look[0],look[1]);gl.uniform3fv(U.aL,L);gl.uniform3fv(U.aR,Rr);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+}
+try{init();requestAnimationFrame(frame)}catch(e){console.error(e);setTimeout(()=>toast("3D ishga tushmadi: "+e.message,9000))}
+api.pose=()=>name;
+return api;
+})();
+
+/* Quyon sahnasi */
+let pose='',poseT=null,napT=null,msgT=null,outAn=null,wake=null,anT=null;
+function show(n){pose=n;B.set(n)}
+function toast(t,ms=4000){const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms)}
+function nap(){clearTimeout(napT);show('front');napT=setTimeout(()=>{if(!inCall)show('read')},30000)}
+const FACE={jahl:'angry',xafa:'sad',hayron:'surprise'};
+function face(p){
+  clearInterval(poseT);clearTimeout(napT);
+  $('dot').style.background=p==='listen'?'#5ee1ff':p==='err'?'#ff6b5e':'transparent';
+  
+  if(p==='listen')show(FACE[emo]||'front');
+  else if(p==='think')show('think');
+  else if(p==='mute')show('read');
+  else if(p==='err')show('sad');
+  else if(p==='talk'){
+    const set=FACE[emo]?[FACE[emo]]:/<laugh>/i.test(lastSaid)?['laugh','happy']:emo==='xursand'?['win','happy','laugh']:['wink','front','proud'];
+    let i=0;show(set[0]);poseT=setInterval(()=>show(set[++i%set.length]),2200);
+  }
+}
+let lastSaid='';
+/* gapirganda ovoz balandligiga qarab qimirlaydi */
+function mouth(){
+  if(outAn)return outAn;
+  outAn=actx.createAnalyser();outAn.fftSize=512;const d=new Float32Array(512);
+  (function f(){outAn.getFloatTimeDomainData(d);let q=0;for(const x of d)q+=x*x;B.level(Math.min(1,Math.sqrt(q/512)*5.5));requestAnimationFrame(f)})();
+  return outAn;
+}
+R.run=n=>B.run(n);
+let holdT=null,held=false;
+const st=$('stage');
+st.addEventListener('pointerdown',()=>{held=false;holdT=setTimeout(()=>{held=true;if(inCall)endCall();$('setBtn').click()},700)});
+['pointerup','pointercancel','pointerleave'].forEach(e=>st.addEventListener(e,()=>clearTimeout(holdT)));
+st.addEventListener('contextmenu',e=>e.preventDefault());
+st.addEventListener('click',()=>{
+  if(held)return;
+  if(!cfg.key&&!cfg.proxy){$('setBtn').click();return}
+  if(!inCall){
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+    startCall();if(inCall)navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{});
+  }else if(phase==='talk')stopSpeak();
+  else if(phase==='err'){stopListen();listen()}
+});
+nap();
+toast("Gaplashish uchun quyonni bosing. Sozlamalar: bosib turing.",5000);
+
+/* Form + settings */
+$('f').onsubmit=e=>{e.preventDefault();const t=$('t').value.trim();if(!t)return;$('t').value='';send(t)};
+$('setBtn').onclick=()=>{$('prov').value=cfg.prov||'gemini';$('key').value=cfg.key;$('proxy').value=cfg.proxy;$('model').value=cfg.model;$('lang').value=cfg.lang;$('speak').checked=cfg.speak;$('gname').value=cfg.gname;$('voice').value=cfg.voice;$('dlg').showModal()};
+$('save').onclick=()=>{cfg={key:$('key').value.trim(),proxy:$('proxy').value.trim(),prov:$('prov').value,model:$('model').value.trim()||($('prov').value==='gemini'?'gemini-3.5-flash-lite':'claude-sonnet-5-5'),lang:$('lang').value,speak:$('speak').checked,gname:$('gname').value.trim()||'Jasur',voice:$('voice').value};$('ttl').textContent=cfg.gname+' 🤝';LS.set('cfg',cfg);$('dlg').close()};
+$('prov').onchange=()=>{$('model').value=$('prov').value==='gemini'?'gemini-3.5-flash-lite':'claude-sonnet-5-5'};
+$('clr').onclick=()=>{hist=[];LS.set('hist',[]);$('log').innerHTML='';$('dlg').close();hello()};
+
+$('ttl').textContent=cfg.gname+' 🤝';
+function hello(){add("Salom, do'stim! 👋 Yozasizmi yoki 📞 qo'ng'iroq qilasizmi?",'b')}
+hist.length?hist.slice(-6).forEach(m=>add(m.content,m.role==='user'?'u':'b')):hello();
+if(!cfg.key&&!cfg.proxy)add("Boshlash uchun ⚙ sozlamalardan API kalitni kiriting.",'s');
+
+/* 3D robot */
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
